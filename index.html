@@ -307,7 +307,7 @@
     <div class="modal-card">
       <div class="modal-header"><h2>🛡️ Parent Controls</h2><button id="close-parent-modal" class="icon-btn" type="button">✕</button></div>
       <div class="control-box"><div class="control-box-row"><div><div class="control-title">Bedtime Lock</div><div class="control-desc">Pauses sending across all rooms.</div></div><button id="toggle-bedtime-btn" class="btn btn-soft" type="button">OFF</button></div></div>
-      <div class="control-box"><div class="control-title">Push Worker Status (New Messages Only)</div><div id="worker-push-status" class="control-desc">Checking...</div></div>
+      <div class="control-box"><div class="control-title">Push Worker Status (Calls &amp; Messages)</div><div id="worker-push-status" class="control-desc">Checking...</div></div>
       <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Change Parent PIN</div><div style="display:flex;gap:8px;"><input id="new-parent-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" style="flex:1;height:40px;border:2px solid var(--border);border-radius:12px;padding:0 10px;" /><button id="save-parent-pin-btn" class="btn btn-primary" type="button">Save</button></div></div>
       <div class="control-box"><div class="control-title" style="margin-bottom:6px;">Manage Profiles</div><div id="parent-profiles-list"></div></div>
       <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Chat History</div><div style="display:flex;gap:8px;"><button id="clear-room-btn" class="btn btn-warning" style="flex:1;" type="button">Clear This Room</button><button id="clear-all-btn" class="btn btn-danger" style="flex:1;" type="button">Clear ALL Rooms</button><button id="clear-media-btn" class="btn btn-soft" style="flex:1;" type="button">Clear Media</button></div></div>
@@ -374,7 +374,7 @@
     const CLOUDINARY_UPLOAD_PRESET = "kidchat_unsigned";
     const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB client-side cap
     const VAPID_KEY = "YOUR_VAPID_KEY";
-    const CLOUDFLARE_WORKER_PUSH_URL = "";
+    const CLOUDFLARE_WORKER_PUSH_URL = "https://kidchat-push.u1065927.workers.dev";
     const FAMILY_ROOM_ID = "family";
     const STORAGE_KEYS = { activeProfile:"kidchat_active_profile_v1", parentPin:"kidchat_parent_pin_v1", lastRead:"kidchat_last_read_v1", notifEnabled:"kidchat_notif_enabled_v1", demoProfiles:"kidchat_demo_profiles_v1", demoRooms:"kidchat_demo_rooms_v1", demoBedtime:"kidchat_demo_bedtime_v1" };
     const AVATAR_CHOICES = ["🚀","🦄","🦖","🐱","🐶","🦊","🐼","🐸","🦁","🐙","🌟","⚽","🎮","🎨","🎵","🍕","🍦","🌈","🤖","🧑‍🚀"];
@@ -622,14 +622,14 @@
       const saved=localStorage.getItem(STORAGE_KEYS.activeProfile);
       const ok=Boolean(saved&&getProfileById(saved));
       loginSavedBadge.classList.toggle("hidden",!ok); headerSavedTag.classList.toggle("hidden",!ok);
-      if(!currentProfileId&&ok){currentProfileId=saved;applyTheme(getThemeForProfile(saved),false,false);showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();}
+      if(!currentProfileId&&ok){currentProfileId=saved;applyTheme(getThemeForProfile(saved),false,false);showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();const qRoom=new URLSearchParams(location.search).get("callRoom");if(qRoom)openRoom(qRoom);}
     }
 
     function syncNotifUI(){ const ok="Notification"in window&&Notification.permission==="granted"&&pushEnabled; notifToggleBtn.textContent=ok?"🔔":"🔕"; notifToggleBtn.classList.toggle("notif-on",ok); }
     function syncWorkerStatus(){
       const el=$("worker-push-status"); if(!el)return;
       const perm="Notification"in window?Notification.permission:"unsupported";
-      if(isWorkerConfigured()&&isVapidConfigured()&&perm==="granted")el.textContent="Ready — wake-up push enabled for new messages.";
+      if(isWorkerConfigured()&&isVapidConfigured()&&perm==="granted")el.textContent="Ready — wake-up push enabled for calls & messages.";
       else if(!isFirebaseConfigured)el.textContent="Demo Mode — in-tab alerts work after enabling the bell button.";
       else el.textContent="Foreground alerts only. Add VAPID_KEY & CLOUDFLARE_WORKER_PUSH_URL for closed-app wake-up push.";
     }
@@ -1114,6 +1114,7 @@
           offer: { type: offer.type, sdp: offer.sdp },
           timestamp: Date.now()
         });
+        if(isWorkerConfigured())fetch(CLOUDFLARE_WORKER_PUSH_URL.trim(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"incoming_call",roomId:currentRoomId,senderId:me.id,senderName:me.name,senderEmoji:me.emoji})}).catch(()=>{});
         try { onDisconnect(callRef).remove(); } catch {}
 
         const unsubAnswer = onValue(ref(db, `calls/${currentRoomId}`), async (snap) => {
