@@ -2,18 +2,17 @@ importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
 firebase.initializeApp({
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-  projectId: "YOUR_PROJECT",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyBgMz04BzFX4DERHsAGqKW0gcu9X3EvgFI",
+  authDomain: "kidchat-fc8ea.firebaseapp.com",
+  databaseURL: "https://kidchat-fc8ea-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "kidchat-fc8ea",
+  storageBucket: "kidchat-fc8ea.firebasestorage.app",
+  messagingSenderId: "46220994377",
+  appId: "1:46220994377:web:5ac331bb8e108cbf5edc98"
 });
 
 const messaging = firebase.messaging();
 
-// Handles push notifications when KidChat is closed or in the background
 messaging.onBackgroundMessage((payload) => {
   const title = payload.notification?.title || "KidChat";
   const options = {
@@ -25,7 +24,6 @@ messaging.onBackgroundMessage((payload) => {
   self.registration.showNotification(title, options);
 });
 
-// Opens KidChat when the kid taps the notification
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(
