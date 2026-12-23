@@ -13,6 +13,13 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match(event.request))
+  );
+});
+
 messaging.onBackgroundMessage((payload) => {
   const title = payload.notification?.title || "KidChat";
   const options = {

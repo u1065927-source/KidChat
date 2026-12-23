@@ -1,6 +1,8 @@
 {
   "name": "KidChat",
   "short_name": "KidChat",
+  "id": "./",
+  "scope": "./",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#EEF2FF",
