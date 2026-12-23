@@ -126,6 +126,26 @@
     .lightbox-overlay { position:fixed; inset:0; background:rgba(2,6,23,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; z-index:95; gap:12px; }
     .lightbox-img { max-width:95vw; max-height:80vh; border-radius:14px; object-fit:contain; }
     .lightbox-bar { display:flex; gap:10px; align-items:center; }
+
+    .call-btn { background:#EEF2FF; border-color:#C7D2FE; color:var(--primary); }
+    .call-btn:disabled { opacity:.45; cursor:not-allowed; }
+    .incoming-call-banner { position:fixed; top:16px; left:50%; transform:translateX(-50%); width:min(94vw,420px); background:#1E1B4B; color:#fff; border-radius:20px; padding:14px 16px; box-shadow:0 18px 40px rgba(15,23,42,.38); z-index:96; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .incoming-call-info { display:flex; align-items:center; gap:10px; min-width:0; }
+    .incoming-call-avatar { width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; flex-shrink:0; }
+    .incoming-call-title { font-size:15px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .incoming-call-sub { font-size:12px; color:#C7D2FE; }
+    .incoming-call-actions { display:flex; gap:8px; flex-shrink:0; }
+    .video-call-overlay { position:fixed; inset:0; background:#020617; color:#fff; z-index:98; display:flex; flex-direction:column; }
+    .video-stage { position:relative; flex:1; width:100%; height:100%; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#0F172A; }
+    #remote-video { width:100%; height:100%; object-fit:cover; background:#0F172A; }
+    #local-video { position:absolute; right:16px; bottom:100px; width:min(30vw,160px); height:min(24vh,210px); object-fit:cover; border-radius:16px; border:2px solid rgba(255,255,255,.45); background:#1E293B; box-shadow:0 10px 24px rgba(0,0,0,.45); transform:scaleX(-1); z-index:2; }
+    .call-top-bar { position:absolute; top:0; left:0; right:0; padding:max(14px, env(safe-area-inset-top)) 16px 14px; background:linear-gradient(to bottom,rgba(2,6,23,.78),transparent); display:flex; align-items:center; justify-content:space-between; z-index:3; }
+    .call-peer-label { font-size:16px; font-weight:800; }
+    .call-status-pill { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.16); color:#E2E8F0; }
+    .call-controls-bar { position:absolute; bottom:0; left:0; right:0; padding:14px 16px max(20px, env(safe-area-inset-bottom)); background:linear-gradient(to top,rgba(2,6,23,.88),transparent); display:flex; align-items:center; justify-content:center; gap:14px; z-index:3; }
+    .call-ctrl-btn { width:54px; height:54px; border-radius:999px; border:none; background:rgba(255,255,255,.18); color:#fff; font-size:22px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; backdrop-filter:blur(6px); }
+    .call-ctrl-btn.off { background:#F59E0B; color:#0F172A; }
+    .call-ctrl-btn.end { background:#EF4444; width:62px; height:54px; border-radius:20px; }
     .mobile-only { display:none; }
     @media (max-width:768px) {
       .mobile-only { display:inline-flex; }
@@ -177,6 +197,7 @@
           </div>
         </div>
         <div class="header-actions">
+          <button id="video-call-btn" class="icon-btn call-btn" type="button" title="Start video call">📹</button>
           <button id="notif-toggle-btn" class="icon-btn" type="button">🔕</button>
           <button id="me-pill-btn" class="me-pill" type="button">
             <span id="me-pill-avatar" class="me-pill-avatar" style="background:#4F46E5;">😀</span>
@@ -250,7 +271,38 @@
       <button id="forget-device-btn" class="btn btn-warning" style="width:100%;" type="button">Forget Device Login</button>
     </div>
   </div>
-    <div id="lightbox-overlay" class="lightbox-overlay hidden">
+    <div id="incoming-call-banner" class="incoming-call-banner hidden">
+    <div class="incoming-call-info">
+      <div id="incoming-call-avatar" class="incoming-call-avatar" style="background:#4F46E5;">📹</div>
+      <div style="min-width:0;">
+        <div id="incoming-call-title" class="incoming-call-title">Incoming Video Call</div>
+        <div id="incoming-call-sub" class="incoming-call-sub">Tap Accept to join</div>
+      </div>
+    </div>
+    <div class="incoming-call-actions">
+      <button id="accept-call-btn" class="btn" style="background:#10B981;color:#fff;padding:8px 12px;" type="button">Accept</button>
+      <button id="decline-call-btn" class="btn btn-danger" style="padding:8px 12px;" type="button">Decline</button>
+    </div>
+  </div>
+
+  <div id="video-call-overlay" class="video-call-overlay hidden">
+    <div class="video-stage">
+      <video id="remote-video" autoplay playsinline></video>
+      <video id="local-video" autoplay playsinline muted></video>
+      <div class="call-top-bar">
+        <div id="call-peer-label" class="call-peer-label">Video Call</div>
+        <div id="call-status-pill" class="call-status-pill">Connecting...</div>
+      </div>
+      <div class="call-controls-bar">
+        <button id="call-mic-btn" class="call-ctrl-btn" type="button" title="Mute / Unmute mic">🎤</button>
+        <button id="call-cam-btn" class="call-ctrl-btn" type="button" title="Turn camera off / on">📷</button>
+        <button id="call-flip-btn" class="call-ctrl-btn" type="button" title="Flip camera">🔄</button>
+        <button id="call-end-btn" class="call-ctrl-btn end" type="button" title="End call">📞</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lightbox-overlay" class="lightbox-overlay hidden">
     <img id="lightbox-img" class="lightbox-img" alt="Full size attachment" />
     <div class="lightbox-bar">
       <a id="lightbox-download" class="btn btn-primary" download>Download Full Size</a>
@@ -262,12 +314,12 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getDatabase, ref, onValue, push, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, onValue, push, set, remove, get, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 
     const firebaseConfig = { apiKey:"AIzaSyBgMz04BzFX4DERHsAGqKW0gcu9X3EvgfI", authDomain:"kidchat-fc8ea.firebaseapp.com", databaseURL:"https://kidchat-fc8ea-default-rtdb.europe-west1.firebasedatabase.app", projectId:"kidchat-fc8ea", storageBucket:"kidchat-fc8ea.firebasestorage.app", messagingSenderId:"46220994377", appId:"1:46220994377:web:5ac331bb8e108cbf5edc98" };
     const CLOUDINARY_CLOUD_NAME = "k2rurqno";
-    const CLOUDINARY_UPLOAD_PRESET = "Kidchat_unsigned";
+    const CLOUDINARY_UPLOAD_PRESET = "kidchat_unsigned";
     const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB client-side cap
     const VAPID_KEY = "YOUR_VAPID_KEY";
     const CLOUDFLARE_WORKER_PUSH_URL = "";
@@ -340,6 +392,7 @@
       onValue(ref(db,"profiles"),s=>{const v=s.val();profiles=v?Object.values(v):DEFAULT_PROFILES.map(p=>({...p}));if(!v)DEFAULT_PROFILES.forEach(p=>set(ref(db,`profiles/${p.id}`),p));restoreLogin();renderAll();});
       onValue(ref(db,"rooms"),s=>{const v=s.val()||{};const next={};for(const[k,d]of Object.entries(v))next[k]=(d&&d.messages)||{};if(!hasInitialRoomLoad){roomsMessages=next;markSeen();hasInitialRoomLoad=true;}else{notifyNew(next);roomsMessages=next;}renderRooms();renderMessages();});
       onValue(ref(db,"settings/bedtimeLocked"),s=>{bedtimeLocked=Boolean(s.val());renderBedtime();});
+      attachCallListener();
     }
 
     function markSeen(){ for(const m of Object.values(roomsMessages))for(const id of Object.keys(m||{}))seenMessageIds.add(id); }
@@ -449,6 +502,7 @@
     function renderBedtime(){
       bedtimeBanner.classList.toggle("hidden",!bedtimeLocked);
       msgInput.disabled=sendBtn.disabled=bedtimeLocked;
+      const vcb=$("video-call-btn"); if(vcb) vcb.disabled=bedtimeLocked;
       document.querySelectorAll(".quick-btn").forEach(b=>b.disabled=bedtimeLocked);
       $("toggle-bedtime-btn").textContent=bedtimeLocked?"ON 🌙":"OFF";
       $("toggle-bedtime-btn").className=bedtimeLocked?"btn btn-primary":"btn btn-soft";
@@ -653,6 +707,266 @@
     };
     $("clear-all-btn").onclick=async()=>{if(isFirebaseConfigured&&db)await remove(ref(db,"rooms"));else{roomsMessages={};saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}showToast("All rooms cleared.");};
     $("forget-device-btn").onclick=()=>{localStorage.removeItem(STORAGE_KEYS.activeProfile);currentProfileId=null;loginSavedBadge.classList.add("hidden");headerSavedTag.classList.add("hidden");parentModal.classList.add("hidden");showLogin();};
+
+
+    // --- WebRTC Live Video Calling (Firebase Realtime Database signaling) ---
+    const ICE_SERVERS = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    };
+    let pc = null, localStream = null, remoteStream = null;
+    let activeCallRoomId = null, incomingCallData = null, pendingCallUnsub = null;
+    let isCaller = false, micEnabled = true, camEnabled = true, facingMode = "user";
+    const appliedIceIds = new Set();
+
+    function setCallStatus(text){
+      const el = $("call-status-pill");
+      if(el) el.textContent = text;
+    }
+
+    function attachCallListener(){
+      if(!isFirebaseConfigured || !db) return;
+      onValue(ref(db, "calls"), (snap) => {
+        const allCalls = snap.val() || {};
+        if(!currentProfileId) return;
+
+        // Check if active call was hung up remotely
+        if(activeCallRoomId && !allCalls[activeCallRoomId]){
+          cleanupCallUI(false);
+          showToast("Call ended.");
+          return;
+        }
+
+        // Look for an incoming ringing offer addressed to this user (DM or Family)
+        let foundIncoming = null;
+        for(const [roomId, call] of Object.entries(allCalls)){
+          if(!call || call.status !== "ringing" || !call.offer) continue;
+          if(call.callerId === currentProfileId) continue;
+          const isMember = roomId === FAMILY_ROOM_ID || (roomId.startsWith("dm_") && roomId.includes(currentProfileId));
+          if(!isMember) continue;
+          foundIncoming = { roomId, ...call };
+          break;
+        }
+
+        if(foundIncoming && !activeCallRoomId){
+          incomingCallData = foundIncoming;
+          $("incoming-call-avatar").textContent = foundIncoming.callerEmoji || "📹";
+          $("incoming-call-avatar").style.background = foundIncoming.callerColor || "#4F46E5";
+          $("incoming-call-title").textContent = `${foundIncoming.callerName || "Someone"} is calling`;
+          $("incoming-call-sub").textContent = foundIncoming.roomId === FAMILY_ROOM_ID ? "Family & Friends Video Call" : "Direct Video Call";
+          $("incoming-call-banner").classList.remove("hidden");
+        } else {
+          incomingCallData = null;
+          $("incoming-call-banner").classList.add("hidden");
+        }
+      });
+    }
+
+    async function getLocalMedia(){
+      if(localStream) return localStream;
+      localStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode },
+        audio: true
+      });
+      $("local-video").srcObject = localStream;
+      return localStream;
+    }
+
+    function createPeerConnection(roomId){
+      pc = new RTCPeerConnection(ICE_SERVERS);
+      remoteStream = new MediaStream();
+      $("remote-video").srcObject = remoteStream;
+      appliedIceIds.clear();
+
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+      pc.ontrack = (e) => {
+        e.streams[0].getTracks().forEach(track => remoteStream.addTrack(track));
+        setCallStatus("Connected");
+      };
+
+      pc.onicecandidate = (e) => {
+        if(!e.candidate || !db) return;
+        const side = isCaller ? "callerCandidates" : "calleeCandidates";
+        push(ref(db, `calls/${roomId}/${side}`), e.candidate.toJSON()).catch(()=>{});
+      };
+
+      pc.onconnectionstatechange = () => {
+        if(!pc) return;
+        if(pc.connectionState === "connected") setCallStatus("Connected");
+        else if(pc.connectionState === "connecting") setCallStatus("Connecting...");
+        else if(pc.connectionState === "failed" || pc.connectionState === "disconnected"){
+          setCallStatus("Connection lost");
+        }
+      };
+    }
+
+    function listenForRemoteCandidates(roomId){
+      const side = isCaller ? "calleeCandidates" : "callerCandidates";
+      const unsub = onValue(ref(db, `calls/${roomId}/${side}`), (snap) => {
+        const cands = snap.val() || {};
+        for(const [id, cand] of Object.entries(cands)){
+          if(appliedIceIds.has(id)) continue;
+          appliedIceIds.add(id);
+          if(pc && cand){
+            pc.addIceCandidate(new RTCIceCandidate(cand)).catch(()=>{});
+          }
+        }
+      });
+      return unsub;
+    }
+
+    async function startVideoCall(){
+      if(bedtimeLocked) return showToast("🌙 Bedtime Lock is ON!");
+      if(!isFirebaseConfigured || !db) return showToast("Live Sync is required for video calls.");
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return showToast("Camera/mic not supported on this browser.");
+      const me = getProfileById(currentProfileId);
+      if(!me) return;
+
+      try{
+        await getLocalMedia();
+        activeCallRoomId = currentRoomId;
+        isCaller = true;
+        micEnabled = true; camEnabled = true;
+        $("call-mic-btn").classList.remove("off"); $("call-mic-btn").textContent = "🎤";
+        $("call-cam-btn").classList.remove("off"); $("call-cam-btn").textContent = "📷";
+        $("call-peer-label").textContent = getRoomMeta(currentRoomId).title;
+        setCallStatus("Calling...");
+        $("video-call-overlay").classList.remove("hidden");
+
+        createPeerConnection(currentRoomId);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        const callRef = ref(db, `calls/${currentRoomId}`);
+        await set(callRef, {
+          status: "ringing",
+          callerId: me.id,
+          callerName: me.name,
+          callerEmoji: me.emoji,
+          callerColor: me.color,
+          offer: { type: offer.type, sdp: offer.sdp },
+          timestamp: Date.now()
+        });
+        try { onDisconnect(callRef).remove(); } catch {}
+
+        const unsubAnswer = onValue(ref(db, `calls/${currentRoomId}`), async (snap) => {
+          const data = snap.val();
+          if(!data) return;
+          if(data.answer && pc && !pc.currentRemoteDescription){
+            setCallStatus("Joining...");
+            await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          }
+        });
+        const unsubCands = listenForRemoteCandidates(currentRoomId);
+        pendingCallUnsub = () => { unsubAnswer(); unsubCands(); };
+      }catch(err){
+        showToast(err.message || "Could not start video call.");
+        cleanupCallUI(true);
+      }
+    }
+
+    async function acceptIncomingCall(){
+      if(!incomingCallData || !db) return;
+      if(bedtimeLocked){
+        declineIncomingCall();
+        return showToast("🌙 Bedtime Lock is ON!");
+      }
+      const data = incomingCallData;
+      $("incoming-call-banner").classList.add("hidden");
+      incomingCallData = null;
+
+      try{
+        await getLocalMedia();
+        activeCallRoomId = data.roomId;
+        isCaller = false;
+        micEnabled = true; camEnabled = true;
+        $("call-mic-btn").classList.remove("off"); $("call-mic-btn").textContent = "🎤";
+        $("call-cam-btn").classList.remove("off"); $("call-cam-btn").textContent = "📷";
+        $("call-peer-label").textContent = data.callerName || "Video Call";
+        setCallStatus("Joining...");
+        $("video-call-overlay").classList.remove("hidden");
+
+        createPeerConnection(data.roomId);
+        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+
+        const callRef = ref(db, `calls/${data.roomId}`);
+        await set(ref(db, `calls/${data.roomId}/answer`), { type: answer.type, sdp: answer.sdp });
+        await set(ref(db, `calls/${data.roomId}/status`), "connected");
+        try { onDisconnect(callRef).remove(); } catch {}
+
+        const unsubCands = listenForRemoteCandidates(data.roomId);
+        pendingCallUnsub = () => { unsubCands(); };
+      }catch(err){
+        showToast(err.message || "Could not join call.");
+        cleanupCallUI(true);
+      }
+    }
+
+    async function declineIncomingCall(){
+      if(!incomingCallData || !db) return;
+      const roomId = incomingCallData.roomId;
+      incomingCallData = null;
+      $("incoming-call-banner").classList.add("hidden");
+      await remove(ref(db, `calls/${roomId}`)).catch(()=>{});
+    }
+
+    function cleanupCallUI(removeRemote){
+      const roomToRemove = activeCallRoomId;
+      activeCallRoomId = null;
+      if(pendingCallUnsub){ try { pendingCallUnsub(); } catch {} pendingCallUnsub = null; }
+      if(pc){ try { pc.close(); } catch {} pc = null; }
+      if(localStream){ localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      remoteStream = null;
+      $("local-video").srcObject = null;
+      $("remote-video").srcObject = null;
+      $("video-call-overlay").classList.add("hidden");
+      if(removeRemote && roomToRemove && isFirebaseConfigured && db){
+        remove(ref(db, `calls/${roomToRemove}`)).catch(()=>{});
+      }
+    }
+
+    async function flipCamera(){
+      if(!localStream || !pc) return;
+      facingMode = facingMode === "user" ? "environment" : "user";
+      try{
+        const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+        const newVideoTrack = nextStream.getVideoTracks()[0];
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === "video");
+        if(sender) await sender.replaceTrack(newVideoTrack);
+        const oldTrack = localStream.getVideoTracks()[0];
+        if(oldTrack){ localStream.removeTrack(oldTrack); oldTrack.stop(); }
+        localStream.addTrack(newVideoTrack);
+        $("local-video").srcObject = localStream;
+        $("local-video").style.transform = facingMode === "user" ? "scaleX(-1)" : "none";
+      }catch{
+        showToast("Could not switch camera.");
+      }
+    }
+
+    $("video-call-btn").onclick = startVideoCall;
+    $("accept-call-btn").onclick = acceptIncomingCall;
+    $("decline-call-btn").onclick = declineIncomingCall;
+    $("call-end-btn").onclick = () => cleanupCallUI(true);
+    $("call-mic-btn").onclick = () => {
+      if(!localStream) return;
+      micEnabled = !micEnabled;
+      localStream.getAudioTracks().forEach(t => { t.enabled = micEnabled; });
+      $("call-mic-btn").classList.toggle("off", !micEnabled);
+      $("call-mic-btn").textContent = micEnabled ? "🎤" : "🔇";
+    };
+    $("call-cam-btn").onclick = () => {
+      if(!localStream) return;
+      camEnabled = !camEnabled;
+      localStream.getVideoTracks().forEach(t => { t.enabled = camEnabled; });
+      $("call-cam-btn").classList.toggle("off", !camEnabled);
+      $("call-cam-btn").textContent = camEnabled ? "📷" : "🚫";
+    };
+    $("call-flip-btn").onclick = flipCamera;
 
     initApp();
   </script>
