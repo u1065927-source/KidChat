@@ -154,6 +154,24 @@
     @keyframes livePulse { 0%{ box-shadow:0 0 0 0 rgba(16,185,129,.7);} 70%{ box-shadow:0 0 0 7px rgba(16,185,129,0);} 100%{ box-shadow:0 0 0 0 rgba(16,185,129,0);} }
     .msg-row.new-flash .msg-bubble { animation:msgFlash 1.6s ease; }
     @keyframes msgFlash { 0%{ box-shadow:0 0 0 3px rgba(79,70,229,.45);} 100%{ box-shadow:none;} }
+
+    .theme-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+    .theme-btn { border:2px solid var(--border); background:var(--surface-soft); border-radius:14px; padding:10px; display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:700; text-align:left; }
+    .theme-btn.selected { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
+    .theme-swatch { width:20px; height:20px; border-radius:999px; flex-shrink:0; border:1px solid rgba(15,23,42,.15); }
+
+    body[data-theme="indigo"] { --bg:#EEF2FF; --surface:#FFFFFF; --surface-soft:#F8FAFC; --primary:#4F46E5; --primary-hover:#4338CA; --primary-soft:#E0E7FF; --text:#1E293B; --text-muted:#64748B; --border:#E2E8F0; }
+    body[data-theme="ocean"] { --bg:#E0F2FE; --surface:#FFFFFF; --surface-soft:#F0F9FF; --primary:#0284C7; --primary-hover:#0369A1; --primary-soft:#BAE6FD; --text:#0F172A; --text-muted:#475569; --border:#CBD5E1; }
+    body[data-theme="berry"] { --bg:#FDF2F8; --surface:#FFFFFF; --surface-soft:#FFF5F7; --primary:#DB2777; --primary-hover:#BE185D; --primary-soft:#FBCFE8; --text:#1F2937; --text-muted:#6B7280; --border:#F3E8FF; }
+    body[data-theme="mint"] { --bg:#ECFDF5; --surface:#FFFFFF; --surface-soft:#F0FDF4; --primary:#059669; --primary-hover:#047857; --primary-soft:#A7F3D0; --text:#064E3B; --text-muted:#4B5563; --border:#D1FAE5; }
+    body[data-theme="sunset"] { --bg:#FFF7ED; --surface:#FFFFFF; --surface-soft:#FFFBF5; --primary:#EA580C; --primary-hover:#C2410C; --primary-soft:#FED7AA; --text:#292524; --text-muted:#57534E; --border:#FFEDD5; }
+    body[data-theme="grape"] { --bg:#F5F3FF; --surface:#FFFFFF; --surface-soft:#FAF5FF; --primary:#7C3AED; --primary-hover:#6D28D9; --primary-soft:#DDD6FE; --text:#1E1B4B; --text-muted:#5B21B6; --border:#EDE9FE; }
+    body[data-theme="dino"] { --bg:#F7FEE7; --surface:#FFFFFF; --surface-soft:#F9FBE7; --primary:#65A30D; --primary-hover:#4D7C0F; --primary-soft:#D9F99D; --text:#1A2E05; --text-muted:#4D7C0F; --border:#ECFCCB; }
+    body[data-theme="candy"] { --bg:#FEF3C7; --surface:#FFFFFF; --surface-soft:#FFFBEB; --primary:#D97706; --primary-hover:#B45309; --primary-soft:#FDE68A; --text:#451A03; --text-muted:#92400E; --border:#FDE68A; }
+    body[data-theme="midnight"] { --bg:#0B1120; --surface:#111827; --surface-soft:#1E293B; --primary:#6366F1; --primary-hover:#818CF8; --primary-soft:#312E81; --text:#F1F5F9; --text-muted:#94A3B8; --border:#334155; }
+    body[data-theme="space"] { --bg:#090D16; --surface:#131B2E; --surface-soft:#1B2640; --primary:#38BDF8; --primary-hover:#7DD3FC; --primary-soft:#0C4A6E; --text:#E0F2FE; --text-muted:#7DD3FC; --border:#1E3A5F; }
+    body[data-theme="midnight"] .modal-card, body[data-theme="space"] .modal-card { background:var(--surface); color:var(--text); }
+    body[data-theme="midnight"] .field input, body[data-theme="space"] .field input { background:var(--surface-soft); color:var(--text); }
     .mobile-only { display:none; }
     @media (max-width:768px) {
       .mobile-only { display:inline-flex; }
@@ -286,6 +304,7 @@
       <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Change Parent PIN</div><div style="display:flex;gap:8px;"><input id="new-parent-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" style="flex:1;height:40px;border:2px solid var(--border);border-radius:12px;padding:0 10px;" /><button id="save-parent-pin-btn" class="btn btn-primary" type="button">Save</button></div></div>
       <div class="control-box"><div class="control-title" style="margin-bottom:6px;">Manage Profiles</div><div id="parent-profiles-list"></div></div>
       <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Chat History</div><div style="display:flex;gap:8px;"><button id="clear-room-btn" class="btn btn-warning" style="flex:1;" type="button">Clear This Room</button><button id="clear-all-btn" class="btn btn-danger" style="flex:1;" type="button">Clear ALL Rooms</button><button id="clear-media-btn" class="btn btn-soft" style="flex:1;" type="button">Clear Media</button></div></div>
+            <div class="control-box"><div class="control-title" style="margin-bottom:8px;">App Theme (10 Themes)</div><div id="theme-grid" class="theme-grid"></div></div>
       <button id="forget-device-btn" class="btn btn-warning" style="width:100%;" type="button">Forget Device Login</button>
     </div>
   </div>
@@ -383,8 +402,49 @@
       COLOR_CHOICES.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="color-swatch";b.style.background=c;b.dataset.color=c;b.onclick=()=>{selectedColor=c;updatePreview();};$("color-row").appendChild(b);});
     }
 
+
+    const THEMES = [
+      { id:"indigo", name:"Indigo Pop", color:"#4F46E5" },
+      { id:"ocean", name:"Ocean Breeze", color:"#0284C7" },
+      { id:"berry", name:"Berry Blast", color:"#DB2777" },
+      { id:"mint", name:"Minty Fresh", color:"#059669" },
+      { id:"sunset", name:"Sunset Glow", color:"#EA580C" },
+      { id:"grape", name:"Grape Fizz", color:"#7C3AED" },
+      { id:"dino", name:"Dino Lime", color:"#65A30D" },
+      { id:"candy", name:"Honey Candy", color:"#D97706" },
+      { id:"midnight", name:"Midnight", color:"#6366F1" },
+      { id:"space", name:"Space Cadet", color:"#38BDF8" }
+    ];
+    const THEME_STORAGE_KEY = "kidchat_theme_v1";
+    let currentTheme = localStorage.getItem(THEME_STORAGE_KEY) || "indigo";
+
+    function applyTheme(themeId, notify=false){
+      const found = THEMES.find(t => t.id === themeId) || THEMES[0];
+      currentTheme = found.id;
+      document.body.setAttribute("data-theme", currentTheme);
+      try { localStorage.setItem(THEME_STORAGE_KEY, currentTheme); } catch {}
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if(metaTheme) metaTheme.setAttribute("content", found.color);
+      renderThemeGrid();
+      if(notify) showToast(`Theme: ${found.name}`);
+    }
+
+    function renderThemeGrid(){
+      const grid = $("theme-grid");
+      if(!grid) return;
+      grid.innerHTML = "";
+      THEMES.forEach(t => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `theme-btn ${currentTheme === t.id ? "selected" : ""}`;
+        b.innerHTML = `<span class="theme-swatch" style="background:${t.color};"></span><span>${t.name}</span>`;
+        b.onclick = () => applyTheme(t.id, true);
+        grid.appendChild(b);
+      });
+    }
+
     async function initApp(){
-      setupControls(); syncNotifUI(); syncWorkerStatus();
+      applyTheme(currentTheme, false); setupControls(); syncNotifUI(); syncWorkerStatus();
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("./firebase-messaging-sw.js").catch(() => {});
       }
@@ -565,7 +625,7 @@
       const add=document.createElement("button");add.type="button";add.className="profile-tile add-profile-tile";add.innerHTML=`<div class="profile-avatar">+</div><div class="profile-name">Create Profile</div>`;add.onclick=()=>openProfileModal(null);profilesGrid.appendChild(add);
       const me=getProfileById(currentProfileId);
       if(me){mePillAvatar.textContent=me.emoji;mePillAvatar.style.background=me.color;mePillName.textContent=me.name;}
-      renderRooms();renderMessages();renderBedtime();renderParentProfiles();
+      renderThemeGrid();renderRooms();renderMessages();renderBedtime();renderParentProfiles();
     }
 
     function hasUnread(roomId){
@@ -1104,18 +1164,40 @@
 
     async function flipCamera(){
       if(!localStream || !pc) return;
-      facingMode = facingMode === "user" ? "environment" : "user";
+      const nextFacing = facingMode === "user" ? "environment" : "user";
+      const oldTrack = localStream.getVideoTracks()[0];
+      let nextStream = null;
       try{
-        const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+        try {
+          nextStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { exact: nextFacing } },
+            audio: false
+          });
+        } catch {
+          nextStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: nextFacing } },
+            audio: false
+          });
+        }
         const newVideoTrack = nextStream.getVideoTracks()[0];
+        if(!newVideoTrack) throw new Error("No video track");
+
         const sender = pc.getSenders().find(s => s.track && s.track.kind === "video");
         if(sender) await sender.replaceTrack(newVideoTrack);
-        const oldTrack = localStream.getVideoTracks()[0];
-        if(oldTrack){ localStream.removeTrack(oldTrack); oldTrack.stop(); }
+
+        if(oldTrack){
+          localStream.removeTrack(oldTrack);
+          oldTrack.stop();
+        }
         localStream.addTrack(newVideoTrack);
-        $("local-video").srcObject = localStream;
-        $("local-video").style.transform = facingMode === "user" ? "scaleX(-1)" : "none";
-      }catch{
+        facingMode = nextFacing;
+
+        const lv = $("local-video");
+        lv.srcObject = localStream;
+        lv.style.transform = facingMode === "user" ? "scaleX(-1)" : "none";
+        await lv.play().catch(()=>{});
+      }catch(err){
+        if(nextStream) nextStream.getTracks().forEach(t => t.stop());
         showToast("Could not switch camera.");
       }
     }
