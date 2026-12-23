@@ -289,7 +289,7 @@
           db=getDatabase(app); try{messaging=getMessaging(app);}catch{messaging=null;}
           loginModeBadge.textContent=appModeLabel.textContent="Live Sync"; loginModeBadge.className="badge badge-live";
           attachFirebase();
-        }catch{ isFirebaseConfigured=false; initDemo(); }
+        }catch(err){ alert("Firebase error: " + ((err && err.code) || (err && err.message) || err)); isFirebaseConfigured=false; initDemo(); }
       }else{ initDemo(); }
     }
 
