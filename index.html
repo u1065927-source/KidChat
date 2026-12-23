@@ -230,6 +230,10 @@
     .starter-tile-sub { font-size:13px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
     .starter-tile-badge { background:#F43F5E; color:#fff; font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; flex-shrink:0; }
     body[data-theme="midnight"] #starter-screen, body[data-theme="space"] #starter-screen { background:var(--bg); }
+
+    .member-check-list { display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; }
+    .member-check-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--border); border-radius:12px; background:var(--surface-soft); cursor:pointer; font-size:14px; font-weight:700; }
+    .member-check-item input { width:18px; height:18px; accent-color:var(--primary); }
   </style>
 </head>
 <body>
@@ -266,7 +270,10 @@
           <button id="starter-switch-btn" class="icon-btn" type="button" title="Switch profile">🔄</button>
         </div>
       </div>
-      <div class="starter-section-label"><span>Group Room</span></div>
+      <div class="starter-section-label">
+        <span>Group Chats</span>
+        <button id="starter-new-group-btn" type="button" style="border:1px solid var(--border);background:var(--surface-soft);color:var(--primary);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;">+ New Group</button>
+      </div>
       <div id="starter-group-list" class="starter-grid"></div>
       <div class="starter-section-label">
         <span>My Contacts</span>
@@ -283,7 +290,10 @@
         <div class="sidebar-brand"><div class="mini-logo">💬</div><span>KidChat</span></div>
         <button id="close-drawer-btn" class="icon-btn mobile-only" type="button">✕</button>
       </div>
-      <div class="sidebar-section-label">Group Room</div>
+      <div class="sidebar-section-label" style="display:flex;align-items:center;justify-content:space-between;padding-right:10px;">
+        <span>Group Chats</span>
+        <button id="sidebar-new-group-btn" type="button" style="border:1px solid var(--border);background:var(--surface-soft);color:var(--primary);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;">+ Group</button>
+      </div>
       <div class="room-list room-list-group" id="group-room-list"></div>
       <div class="sidebar-section-label" style="display:flex;align-items:center;justify-content:space-between;padding-right:10px;">
         <span>Direct Messages</span>
@@ -409,6 +419,29 @@
     </div>
   </div>
 
+  <div id="group-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header"><h2>👥 Create Group Chat</h2><button id="close-group-modal" class="icon-btn" type="button">✕</button></div>
+      <div class="field">
+        <label for="group-name-input">Group Name</label>
+        <input id="group-name-input" type="text" maxlength="28" placeholder="e.g. Kids &amp; Mum, Weekend Trip" />
+      </div>
+      <div class="field">
+        <label>Pick Group Icon</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;" id="group-emoji-row"></div>
+      </div>
+      <div class="field">
+        <label>Choose Members (you are included automatically)</label>
+        <div id="group-members-list" class="member-check-list"></div>
+      </div>
+      <div id="group-modal-error" class="error-text hidden"></div>
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button id="create-group-btn" class="btn btn-primary" style="flex:1;" type="button">Create Group</button>
+        <button id="cancel-group-btn" class="btn btn-soft" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <div id="contacts-modal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header"><h2>👥 My Contacts</h2><button id="close-contacts-modal" class="icon-btn" type="button">✕</button></div>
@@ -465,8 +498,9 @@
     const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB client-side cap
     const VAPID_KEY = "BF4gBsvJdciTa07NDsyebOcbqGjaFG04q7Bocowrb3uEcC1aZzO60xxN-aS8XHyj-7ppxOjsv09M91k_2OcxRrQ";
     const CLOUDFLARE_WORKER_PUSH_URL = "https://kidchat-push.u1065927.workers.dev";
+    const APP_BUILD_VERSION = "v10-20261223";
     const FAMILY_ROOM_ID = "family";
-    const STORAGE_KEYS = { activeProfile:"kidchat_active_profile_v1", parentPin:"kidchat_parent_pin_v1", lastRead:"kidchat_last_read_v1", notifEnabled:"kidchat_notif_enabled_v1", demoProfiles:"kidchat_demo_profiles_v1", demoRooms:"kidchat_demo_rooms_v1", demoBedtime:"kidchat_demo_bedtime_v1" };
+    const STORAGE_KEYS = { activeProfile:"kidchat_active_profile_v1", parentPin:"kidchat_parent_pin_v1", lastRead:"kidchat_last_read_v1", notifEnabled:"kidchat_notif_enabled_v1", demoProfiles:"kidchat_demo_profiles_v1", demoGroups:"kidchat_demo_groups_v1", demoRooms:"kidchat_demo_rooms_v1", demoBedtime:"kidchat_demo_bedtime_v1" };
     const AVATAR_CHOICES = ["🚀","🦄","🦖","🐱","🐶","🦊","🐼","🐸","🦁","🐙","🌟","⚽","🎮","🎨","🎵","🍕","🍦","🌈","🤖","🧑‍🚀"];
     const COLOR_CHOICES = ["#4F46E5","#EC4899","#10B981","#F59E0B","#0EA5E9","#8B5CF6"];
     const QUICK_REPLIES = ["Hi everyone! 👋","Dinner's ready? 🍕","Look at this! ✨","On my way! 🏃","Goodnight! 🌙","Haha 😂","Okay! 👍"];
@@ -474,7 +508,7 @@
     const DEFAULT_PROFILES = [{ id:"dad", name:"Dad", emoji:"🧔", color:"#4F46E5", pin:"" },{ id:"josh", name:"Josh", emoji:"🚀", color:"#0EA5E9", pin:"" },{ id:"lilah", name:"Lilah", emoji:"🦄", color:"#EC4899", pin:"" }];
 
     let isFirebaseConfigured=false, app=null, db=null, auth=null, messaging=null, lastPushToken="";
-    let profiles=[], roomsMessages={}, currentProfileId=null, currentRoomId=FAMILY_ROOM_ID, bedtimeLocked=false;
+    let profiles=[], groupsList=[], roomsMessages={}, currentProfileId=null, currentRoomId=null, bedtimeLocked=false;
     let lastReadMap=loadJSON(STORAGE_KEYS.lastRead,{}), pushEnabled=loadJSON(STORAGE_KEYS.notifEnabled,false);
     let editingProfileId=null, pendingKidProfile=null, selectedAvatar=AVATAR_CHOICES[0], selectedColor=COLOR_CHOICES[0], hasInitialRoomLoad=false;
     const seenMessageIds = new Set();
@@ -493,7 +527,12 @@
     function getParentPin(){ return localStorage.getItem(STORAGE_KEYS.parentPin)||"1234"; }
     function getDmRoomId(a,b){ const s=[a,b].sort(); return `dm_${s[0]}__${s[1]}`; }
     function getProfileById(id){ return profiles.find(p=>p.id===id)||null; }
-    function getRoomMeta(id){ if(id===FAMILY_ROOM_ID)return{id,title:"Family & Friends",emoji:"🏠",color:"#4F46E5"}; if(id.startsWith("dm_")){const parts=id.slice(3).split("__");const other=getProfileById(parts.find(p=>p!==currentProfileId)||parts[0]);if(other)return{id,title:other.name,emoji:other.emoji,color:other.color};} return{id,title:"Chat Room",emoji:"💬",color:"#4F46E5"}; }
+        function getMyGroups(profileId){
+      if(!profileId) return [];
+      return groupsList.filter(g => Array.isArray(g.members) && g.members.includes(profileId));
+    }
+    function getGroupById(id){ return groupsList.find(g => g.id === id) || null; }
+    function getRoomMeta(id){ const grp=getGroupById(id); if(grp)return{id:grp.id,title:grp.name||"Group Chat",emoji:grp.emoji||"👥",color:grp.color||"#4F46E5"}; if(id.startsWith("dm_")){const parts=id.slice(3).split("__");const other=getProfileById(parts.find(p=>p!==currentProfileId)||parts[0]);if(other)return{id,title:other.name,emoji:other.emoji,color:other.color};} return{id,title:"Chat Room",emoji:"💬",color:"#4F46E5"}; }
     function formatTime(ts){ return ts?new Date(ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):""; }
     function slugId(n){ return `${n.toLowerCase().replace(/[^a-z0-9]+/g,"").slice(0,10)||"kid"}_${Math.random().toString(36).slice(2,6)}`; }
     function genInviteCode(id){
@@ -590,9 +629,32 @@
 
     async function initApp(){
       applyTheme(currentTheme, false); setupControls(); syncNotifUI(); syncWorkerStatus();
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./firebase-messaging-sw.js").catch(() => {});
+    let swReloading = false;
+    async function registerKidChatSW(){
+      if(!("serviceWorker" in navigator)) return null;
+      const swUrl = `./firebase-messaging-sw.js?v=${encodeURIComponent(APP_BUILD_VERSION)}`;
+      const reg = await navigator.serviceWorker.register(swUrl, { updateViaCache: "none" });
+      reg.update().catch(() => {});
+      reg.addEventListener("updatefound", () => {
+        const nw = reg.installing;
+        if(!nw) return;
+        nw.addEventListener("statechange", () => {
+          if(nw.state === "installed" && navigator.serviceWorker.controller){
+            nw.postMessage({ type: "SKIP_WAITING" });
+          }
+        });
+      });
+      if(!registerKidChatSW._bound){
+        registerKidChatSW._bound = true;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if(swReloading) return;
+          swReloading = true;
+          window.location.reload();
+        });
       }
+      return reg;
+    }
+      registerKidChatSW().catch(() => {});
       isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY" && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("YOUR_PROJECT"));
       if(isFirebaseConfigured){
         try{
@@ -607,7 +669,8 @@
     function initDemo(){
       loginModeBadge.textContent=appModeLabel.textContent="Demo Mode"; loginModeBadge.className="badge badge-demo";
       profiles = loadJSON(STORAGE_KEYS.demoProfiles, null) || DEFAULT_PROFILES.map(p=>({...p}));
-      roomsMessages = loadJSON(STORAGE_KEYS.demoRooms, null) || { [FAMILY_ROOM_ID]: { welcome_1:{ id:"welcome_1", senderId:"dad", senderName:"Dad", senderEmoji:"🧔", senderColor:"#4F46E5", text:"Welcome to KidChat! 😊", timestamp:Date.now() } } };
+      groupsList = loadJSON(STORAGE_KEYS.demoGroups, null) || [];
+      roomsMessages = loadJSON(STORAGE_KEYS.demoRooms, null) || {};
       bedtimeLocked = Boolean(loadJSON(STORAGE_KEYS.demoBedtime, false));
       markSeen(); hasInitialRoomLoad=true; restoreLogin(); renderAll();
     }
@@ -653,6 +716,13 @@
         if(!v)DEFAULT_PROFILES.forEach(p=>set(ref(db,`profiles/${p.id}`),p));
         restoreLogin();
         renderAll();
+      });
+
+      onValue(ref(db,"groups"),s=>{
+        const v=s.val()||{};
+        groupsList=Object.values(v).filter(g=>g && g.id);
+        renderRooms();
+        if(starterScreen && !starterScreen.classList.contains("hidden")) renderStarter();
       });
 
       onValue(ref(db,"rooms"),s=>{
@@ -718,6 +788,7 @@
       if(!currentProfileId)return;
       for(const[roomId,map]of Object.entries(next)){
         if(roomId.startsWith("dm_")&&!roomId.includes(currentProfileId))continue;
+        if(!roomId.startsWith("dm_")){ const grp=getGroupById(roomId); if(!grp || !Array.isArray(grp.members) || !grp.members.includes(currentProfileId)) continue; }
         for(const[id,msg]of Object.entries(map||{})){
           if(seenMessageIds.has(id))continue; seenMessageIds.add(id);
           if(!msg||msg.senderId===currentProfileId)continue;
@@ -766,7 +837,7 @@
     async function registerPush(){
       if(!isFirebaseConfigured||!messaging||!currentProfileId||!("serviceWorker"in navigator)||!isVapidConfigured())return;
       try{
-        const reg=await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+        const reg=await registerKidChatSW();
         const token=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
         if(token&&token!==lastPushToken){lastPushToken=token;await set(ref(db,`fcmTokens/${currentProfileId}/${token.replace(/[.#$\[\]]/g,"_")}`),token);}
       }catch{}
@@ -793,7 +864,12 @@
       groupRoomList.innerHTML="";dmRoomList.innerHTML="";mobileRoomBar.innerHTML="";
       const me=getProfileById(currentProfileId);
       const myContacts=getMyContacts(me);
-      const list=[{id:FAMILY_ROOM_ID,title:"Family & Friends",sub:"Everyone together",emoji:"🏠",color:"#4F46E5",group:true}];
+      const myGroups=getMyGroups(currentProfileId);
+      const list=[];
+      myGroups.forEach(g=>{
+        const count=Array.isArray(g.members)?g.members.length:0;
+        list.push({id:g.id,title:g.name||"Group Chat",sub:`${count} members`,emoji:g.emoji||"👥",color:g.color||"#4F46E5",group:true});
+      });
       myContacts.forEach(cid=>{
         const p=getProfileById(cid);
         if(p && p.id!==currentProfileId) list.push({id:getDmRoomId(currentProfileId,p.id),title:p.name,sub:"Direct message",emoji:p.emoji,color:p.color,group:false});
@@ -814,7 +890,14 @@
         empty.textContent="No contacts yet. Tap + Contacts to add someone with their code.";
         dmRoomList.appendChild(empty);
       }
-      const meta=getRoomMeta(currentRoomId);headerRoomAvatar.textContent=meta.emoji;headerRoomAvatar.style.background=meta.color;headerRoomTitle.textContent=meta.title;
+      if(!groupRoomList.children.length){
+        const emptyG=document.createElement("div");
+        emptyG.style.cssText="padding:8px 12px;font-size:12px;color:var(--text-muted);";
+        emptyG.textContent="No groups yet. Tap + Group to create one.";
+        groupRoomList.appendChild(emptyG);
+      }
+      const meta=currentRoomId?getRoomMeta(currentRoomId):{title:"Choose a Chat",emoji:"💬",color:"#4F46E5"};
+      headerRoomAvatar.textContent=meta.emoji;headerRoomAvatar.style.background=meta.color;headerRoomTitle.textContent=meta.title;
     }
 
     function renderMessages(){
@@ -888,7 +971,16 @@
         btn.onclick=()=>openRoom(r.id);
         return btn;
       };
-      gList.appendChild(makeTile({id:FAMILY_ROOM_ID,title:"Family & Friends",emoji:"🏠",color:"#4F46E5"}));
+      const myGroups=getMyGroups(currentProfileId);
+      myGroups.forEach(g=>{
+        gList.appendChild(makeTile({id:g.id,title:g.name||"Group Chat",emoji:g.emoji||"👥",color:g.color||"#4F46E5"}));
+      });
+      if(!gList.children.length){
+        const emptyG=document.createElement("div");
+        emptyG.style.cssText="padding:14px;border-radius:16px;border:2px dashed var(--border);text-align:center;font-size:13px;color:var(--text-muted);";
+        emptyG.textContent="No group chats yet. Tap + New Group to start one.";
+        gList.appendChild(emptyG);
+      }
       const myContacts=getMyContacts(me);
       myContacts.forEach(cid=>{
         const p=getProfileById(cid);
@@ -1103,7 +1195,7 @@
     };
     $("clear-all-btn").onclick=async()=>{
       const me=getProfileById(currentProfileId);
-      const allowed=new Set([FAMILY_ROOM_ID, ...getMyContacts(me).map(cid=>getDmRoomId(currentProfileId,cid))]);
+      const allowed=new Set([...getMyGroups(currentProfileId).map(g=>g.id), ...getMyContacts(me).map(cid=>getDmRoomId(currentProfileId,cid))]);
       if(isFirebaseConfigured&&db){
         const tasks=[];
         for(const rId of Object.keys(roomsMessages)){
@@ -1188,7 +1280,7 @@
         for(const [roomId, call] of Object.entries(allCalls)){
           if(!call || call.status !== "ringing" || !call.offer) continue;
           if(call.callerId === currentProfileId) continue;
-          const isMember = roomId === FAMILY_ROOM_ID || (roomId.startsWith("dm_") && roomId.includes(currentProfileId));
+          const grp = getGroupById(roomId); const isMember = (grp && Array.isArray(grp.members) && grp.members.includes(currentProfileId)) || (roomId.startsWith("dm_") && roomId.includes(currentProfileId));
           if(!isMember) continue;
           foundIncoming = { roomId, ...call };
           break;
@@ -1549,6 +1641,79 @@
     $("starter-notif-btn").onclick = toggleNotifs;
     $("starter-switch-btn").onclick = () => bedtimeLocked ? showToast("🌙 Bedtime Lock is ON.") : showLogin();
     $("starter-contacts-btn").onclick = () => { $("add-contact-error").classList.add("hidden"); $("add-contact-input").value=""; renderContactsModal(); $("contacts-modal").classList.remove("hidden"); };
+
+    // --- Custom Group Chats (No Default Everyone-Room) ---
+    const GROUP_EMOJIS = ["👥","🏠","🎉","⚽","🎮","🍕","🚗","❤️"];
+    let selectedGroupEmoji = GROUP_EMOJIS[0];
+    function openGroupModal(){
+      $("group-name-input").value = "";
+      $("group-modal-error").classList.add("hidden");
+      selectedGroupEmoji = GROUP_EMOJIS[0];
+      const eRow = $("group-emoji-row");
+      eRow.innerHTML = "";
+      GROUP_EMOJIS.forEach(em => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `avatar-choice ${em===selectedGroupEmoji?"selected":""}`;
+        b.style.width = "42px";
+        b.textContent = em;
+        b.onclick = () => { selectedGroupEmoji = em; openGroupModal_refreshEmoji(); };
+        eRow.appendChild(b);
+      });
+      const mList = $("group-members-list");
+      mList.innerHTML = "";
+      const me = getProfileById(currentProfileId);
+      const candidates = profiles.filter(p => p.id !== currentProfileId);
+      if(!candidates.length){
+        mList.innerHTML = `<div class="control-desc">No other profiles available yet.</div>`;
+      } else {
+        candidates.forEach(p => {
+          const lbl = document.createElement("label");
+          lbl.className = "member-check-item";
+          lbl.innerHTML = `<input type="checkbox" value="${p.id}" /><span>${p.emoji}</span><span></span>`;
+          lbl.querySelectorAll("span")[1].textContent = p.name;
+          mList.appendChild(lbl);
+        });
+      }
+      if(me){
+        const note = document.createElement("div");
+        note.className = "control-desc";
+        note.style.marginTop = "4px";
+        note.textContent = `Includes ${me.name} automatically.`;
+        mList.appendChild(note);
+      }
+      $("group-modal").classList.remove("hidden");
+    }
+    function openGroupModal_refreshEmoji(){
+      document.querySelectorAll("#group-emoji-row .avatar-choice").forEach(b => {
+        b.classList.toggle("selected", b.textContent === selectedGroupEmoji);
+      });
+    }
+    async function createGroupChat(){
+      const name = ($("group-name-input").value || "").trim();
+      const err = $("group-modal-error");
+      err.classList.add("hidden");
+      if(!currentProfileId) return;
+      if(!name){ err.textContent = "Enter a group name."; err.classList.remove("hidden"); return; }
+      const checked = Array.from(document.querySelectorAll("#group-members-list input[type=checkbox]:checked")).map(i => i.value);
+      const members = Array.from(new Set([currentProfileId, ...checked]));
+      const id = `grp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`;
+      const grp = { id, name, emoji: selectedGroupEmoji, color: "#4F46E5", members, createdBy: currentProfileId, timestamp: Date.now() };
+      if(isFirebaseConfigured && db){
+        await set(ref(db, `groups/${id}`), grp);
+      } else {
+        groupsList.push(grp);
+        saveJSON(STORAGE_KEYS.demoGroups, groupsList);
+      }
+      $("group-modal").classList.add("hidden");
+      openRoom(id);
+      showToast(`Created ${name}!`);
+    }
+    $("starter-new-group-btn").onclick = openGroupModal;
+    $("sidebar-new-group-btn").onclick = openGroupModal;
+    $("close-group-modal").onclick = $("cancel-group-btn").onclick = () => $("group-modal").classList.add("hidden");
+    $("group-modal").onclick = (e) => { if(e.target === $("group-modal")) $("group-modal").classList.add("hidden"); };
+    $("create-group-btn").onclick = createGroupChat;
 
     initApp();
   </script>
