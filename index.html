@@ -225,7 +225,10 @@
       </div>
       <div class="sidebar-section-label">Group Room</div>
       <div class="room-list room-list-group" id="group-room-list"></div>
-      <div class="sidebar-section-label">Direct Messages</div>
+      <div class="sidebar-section-label" style="display:flex;align-items:center;justify-content:space-between;padding-right:10px;">
+        <span>Direct Messages</span>
+        <button id="manage-contacts-btn" type="button" style="border:1px solid var(--border);background:var(--surface-soft);color:var(--primary);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;">+ Contacts</button>
+      </div>
       <div class="room-list" id="dm-room-list"></div>
     </aside>
     <main class="chat-main">
@@ -346,6 +349,33 @@
     </div>
   </div>
 
+  <div id="contacts-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header"><h2>👥 My Contacts</h2><button id="close-contacts-modal" class="icon-btn" type="button">✕</button></div>
+      <div class="control-box">
+        <div class="control-title">Your Invite Code</div>
+        <div class="control-desc" style="margin-bottom:8px;">Share this code or your Profile ID so someone can add you privately.</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="my-invite-code-display" type="text" readonly style="flex:1;height:40px;border:2px solid var(--border);border-radius:12px;padding:0 12px;font-weight:800;letter-spacing:.08em;text-align:center;background:var(--surface-soft);" />
+          <button id="copy-invite-code-btn" class="btn btn-soft" type="button">Copy</button>
+        </div>
+        <div id="my-profile-id-sub" class="control-desc" style="margin-top:6px;"></div>
+      </div>
+      <div class="control-box">
+        <div class="control-title" style="margin-bottom:6px;">Add a Contact</div>
+        <div style="display:flex;gap:8px;">
+          <input id="add-contact-input" type="text" placeholder="Invite code or Profile ID" autocomplete="off" style="flex:1;height:40px;border:2px solid var(--border);border-radius:12px;padding:0 12px;" />
+          <button id="add-contact-btn" class="btn btn-primary" type="button">Add</button>
+        </div>
+        <div id="add-contact-error" class="error-text hidden"></div>
+      </div>
+      <div class="control-box">
+        <div class="control-title" style="margin-bottom:6px;">Saved Contacts</div>
+        <div id="contacts-list"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="theme-modal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header"><h2>🎨 Choose Your Theme</h2><button id="close-theme-modal" class="icon-btn" type="button">✕</button></div>
@@ -406,6 +436,28 @@
     function getRoomMeta(id){ if(id===FAMILY_ROOM_ID)return{id,title:"Family & Friends",emoji:"🏠",color:"#4F46E5"}; if(id.startsWith("dm_")){const parts=id.slice(3).split("__");const other=getProfileById(parts.find(p=>p!==currentProfileId)||parts[0]);if(other)return{id,title:other.name,emoji:other.emoji,color:other.color};} return{id,title:"Chat Room",emoji:"💬",color:"#4F46E5"}; }
     function formatTime(ts){ return ts?new Date(ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):""; }
     function slugId(n){ return `${n.toLowerCase().replace(/[^a-z0-9]+/g,"").slice(0,10)||"kid"}_${Math.random().toString(36).slice(2,6)}`; }
+    function genInviteCode(id){
+      const clean=(id||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+      return (clean.slice(0,4)+"0000").slice(0,4) + "-" + Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(2,6).padEnd(4,"7");
+    }
+    function getMyContacts(profile){
+      if(!profile) return [];
+      if(Array.isArray(profile.contacts)) return profile.contacts.filter(id=>id && id!==profile.id);
+      if(profile.contacts && typeof profile.contacts==="object") return Object.values(profile.contacts).filter(id=>typeof id==="string" && id && id!==profile.id);
+      return [];
+    }
+    async function ensureInviteCode(profile){
+      if(!profile) return "";
+      if(profile.inviteCode) return profile.inviteCode;
+      const code = genInviteCode(profile.id);
+      profile.inviteCode = code;
+      if(isFirebaseConfigured && db){
+        await set(ref(db, `profiles/${profile.id}/inviteCode`), code).catch(()=>{});
+      } else {
+        saveJSON(STORAGE_KEYS.demoProfiles, profiles);
+      }
+      return code;
+    }
     function isWorkerConfigured(){ return Boolean(CLOUDFLARE_WORKER_PUSH_URL && CLOUDFLARE_WORKER_PUSH_URL.trim()); }
     function isVapidConfigured(){ return Boolean(VAPID_KEY && VAPID_KEY !== "YOUR_VAPID_KEY"); }
 
@@ -671,8 +723,13 @@
     function renderRooms(){
       if(!currentProfileId)return;
       groupRoomList.innerHTML="";dmRoomList.innerHTML="";mobileRoomBar.innerHTML="";
+      const me=getProfileById(currentProfileId);
+      const myContacts=getMyContacts(me);
       const list=[{id:FAMILY_ROOM_ID,title:"Family & Friends",sub:"Everyone together",emoji:"🏠",color:"#4F46E5",group:true}];
-      profiles.forEach(p=>{if(p.id!==currentProfileId)list.push({id:getDmRoomId(currentProfileId,p.id),title:p.name,sub:"Direct message",emoji:p.emoji,color:p.color,group:false});});
+      myContacts.forEach(cid=>{
+        const p=getProfileById(cid);
+        if(p && p.id!==currentProfileId) list.push({id:getDmRoomId(currentProfileId,p.id),title:p.name,sub:"Direct message",emoji:p.emoji,color:p.color,group:false});
+      });
       list.forEach(r=>{
         const active=r.id===currentRoomId,unread=hasUnread(r.id);
         const item=document.createElement("button");item.type="button";item.className=`room-item ${active?"active":""}`;
@@ -683,6 +740,12 @@
         chip.innerHTML=`<span>${r.emoji}</span><span class="lbl"></span>${unread?'<span class="unread-dot"></span>':""}`;
         chip.querySelector(".lbl").textContent=r.group?"Family":r.title;chip.onclick=()=>openRoom(r.id);mobileRoomBar.appendChild(chip);
       });
+      if(!dmRoomList.children.length){
+        const empty=document.createElement("div");
+        empty.style.cssText="padding:10px 12px;font-size:12px;color:var(--text-muted);";
+        empty.textContent="No contacts yet. Tap + Contacts to add someone with their code.";
+        dmRoomList.appendChild(empty);
+      }
       const meta=getRoomMeta(currentRoomId);headerRoomAvatar.textContent=meta.emoji;headerRoomAvatar.style.background=meta.color;headerRoomTitle.textContent=meta.title;
     }
 
@@ -872,7 +935,17 @@
       const err=$("profile-modal-error");
       if(!name){err.textContent="Enter a name.";err.classList.remove("hidden");return;}
       if(pin&&!/^\d{4}$/.test(pin)){err.textContent="PIN must be 4 digits.";err.classList.remove("hidden");return;}
-      const id=editingProfileId||slugId(name),data={id,name,emoji:selectedAvatar,color:selectedColor,pin};
+      const id=editingProfileId||slugId(name);
+      const existing=editingProfileId?getProfileById(editingProfileId):null;
+      const data={
+        id,
+        name,
+        emoji:selectedAvatar,
+        color:selectedColor,
+        pin,
+        inviteCode:(existing&&existing.inviteCode)||genInviteCode(id),
+        contacts:existing?getMyContacts(existing):[]
+      };
       if(isFirebaseConfigured&&db)await set(ref(db,`profiles/${id}`),data);
       else{const i=profiles.findIndex(x=>x.id===id);if(i>=0)profiles[i]=data;else profiles.push(data);saveJSON(STORAGE_KEYS.demoProfiles,profiles);}
       profileModal.classList.add("hidden");
@@ -915,7 +988,23 @@
       else{mediaIds.forEach(id=>delete map[id]);saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}
       showToast(`Removed ${mediaIds.length} media item(s).`);
     };
-    $("clear-all-btn").onclick=async()=>{if(isFirebaseConfigured&&db)await remove(ref(db,"rooms"));else{roomsMessages={};saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}showToast("All rooms cleared.");};
+    $("clear-all-btn").onclick=async()=>{
+      const me=getProfileById(currentProfileId);
+      const allowed=new Set([FAMILY_ROOM_ID, ...getMyContacts(me).map(cid=>getDmRoomId(currentProfileId,cid))]);
+      if(isFirebaseConfigured&&db){
+        const tasks=[];
+        for(const rId of Object.keys(roomsMessages)){
+          if(allowed.has(rId)) tasks.push(remove(ref(db,`rooms/${rId}/messages`)));
+        }
+        await Promise.all(tasks);
+      }else{
+        for(const rId of Object.keys(roomsMessages)){
+          if(allowed.has(rId)) roomsMessages[rId]={};
+        }
+        saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();
+      }
+      showToast("Cleared Family & your contacts' chats.");
+    };
     $("forget-device-btn").onclick=()=>{localStorage.removeItem(STORAGE_KEYS.activeProfile);currentProfileId=null;loginSavedBadge.classList.add("hidden");headerSavedTag.classList.add("hidden");parentModal.classList.add("hidden");showLogin();};
 
 
@@ -1265,6 +1354,82 @@
       $("call-cam-btn").textContent = camEnabled ? "📷" : "🚫";
     };
     $("call-flip-btn").onclick = flipCamera;
+
+    // --- Private Per-User Contacts (Invite Code / Profile ID) ---
+    async function renderContactsModal(){
+      const me=getProfileById(currentProfileId);
+      if(!me) return;
+      const code=await ensureInviteCode(me);
+      $("my-invite-code-display").value=code;
+      $("my-profile-id-sub").textContent=`Profile ID: ${me.id}`;
+      const list=$("contacts-list");
+      list.innerHTML="";
+      const myContacts=getMyContacts(me);
+      if(!myContacts.length){
+        list.innerHTML=`<div class="control-desc">No contacts added yet.</div>`;
+        return;
+      }
+      myContacts.forEach(cid=>{
+        const p=getProfileById(cid);
+        const row=document.createElement("div");
+        row.className="profile-manage-item";
+        row.innerHTML=`<div style="display:flex;align-items:center;gap:8px;"><span style="width:30px;height:30px;border-radius:10px;background:${p?p.color:"#64748B"};display:inline-flex;align-items:center;justify-content:center;">${p?p.emoji:"👤"}</span><div><div style="font-weight:700;font-size:14px;"></div><div class="control-desc">${cid}</div></div></div><div style="display:flex;gap:6px;"><button type="button" class="btn btn-soft chat-c" style="padding:5px 9px;font-size:12px;">Chat</button><button type="button" class="btn btn-danger rm-c" style="padding:5px 9px;font-size:12px;">Remove</button></div>`;
+        row.querySelector("div > div > div").textContent=p?p.name:cid;
+        row.querySelector(".chat-c").onclick=()=>{ $("contacts-modal").classList.add("hidden"); openRoom(getDmRoomId(currentProfileId,cid)); };
+        row.querySelector(".rm-c").onclick=()=>removeContact(cid);
+        list.appendChild(row);
+      });
+    }
+    async function addContactByCode(){
+      const raw=($("add-contact-input").value||"").trim();
+      const err=$("add-contact-error");
+      err.classList.add("hidden");
+      if(!raw){ err.textContent="Enter an invite code or Profile ID."; err.classList.remove("hidden"); return; }
+      const me=getProfileById(currentProfileId);
+      if(!me) return;
+      const needle=raw.toLowerCase();
+      const target=profiles.find(p=>p.id.toLowerCase()===needle || (p.inviteCode && p.inviteCode.toLowerCase()===needle));
+      if(!target){ err.textContent="No profile found with that code or ID."; err.classList.remove("hidden"); return; }
+      if(target.id===me.id){ err.textContent="That's your own profile!"; err.classList.remove("hidden"); return; }
+      const next=Array.from(new Set([...getMyContacts(me), target.id]));
+      me.contacts=next;
+      if(isFirebaseConfigured&&db){
+        await set(ref(db,`profiles/${me.id}/contacts`), next);
+      }else{
+        saveJSON(STORAGE_KEYS.demoProfiles, profiles);
+      }
+      $("add-contact-input").value="";
+      renderContactsModal();
+      renderRooms();
+      showToast(`Added ${target.name}!`);
+    }
+    async function removeContact(cid){
+      const me=getProfileById(currentProfileId);
+      if(!me) return;
+      const next=getMyContacts(me).filter(id=>id!==cid);
+      me.contacts=next;
+      if(isFirebaseConfigured&&db){
+        await set(ref(db,`profiles/${me.id}/contacts`), next);
+      }else{
+        saveJSON(STORAGE_KEYS.demoProfiles, profiles);
+      }
+      if(currentRoomId===getDmRoomId(me.id,cid)) currentRoomId=FAMILY_ROOM_ID;
+      renderContactsModal();
+      renderRooms();
+      renderMessages();
+      showToast("Contact removed.");
+    }
+    $("manage-contacts-btn").onclick=()=>{ $("add-contact-error").classList.add("hidden"); $("add-contact-input").value=""; renderContactsModal(); $("contacts-modal").classList.remove("hidden"); };
+    $("close-contacts-modal").onclick=()=>$("contacts-modal").classList.add("hidden");
+    $("contacts-modal").onclick=(e)=>{ if(e.target===$("contacts-modal")) $("contacts-modal").classList.add("hidden"); };
+    $("add-contact-btn").onclick=addContactByCode;
+    $("add-contact-input").onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); addContactByCode(); } };
+    $("copy-invite-code-btn").onclick=()=>{
+      const val=$("my-invite-code-display").value;
+      if(!val) return;
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(val).then(()=>showToast("Invite code copied!")).catch(()=>showToast("Copy failed — select manually."));
+      else showToast("Select the code and copy.");
+    };
 
     initApp();
   </script>
