@@ -146,6 +146,8 @@
     .call-ctrl-btn { width:54px; height:54px; border-radius:999px; border:none; background:rgba(255,255,255,.18); color:#fff; font-size:22px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; backdrop-filter:blur(6px); }
     .call-ctrl-btn.off { background:#F59E0B; color:#0F172A; }
     .call-ctrl-btn.end { background:#EF4444; width:62px; height:54px; border-radius:20px; }
+    .call-ctrl-btn.retry { background:#4F46E5; width:auto; padding:0 18px; border-radius:20px; font-size:15px; font-weight:700; gap:6px; }
+
 
     .live-dot { width:8px; height:8px; border-radius:999px; background:#10B981; display:inline-block; box-shadow:0 0 0 0 rgba(16,185,129,.7); animation:livePulse 2s infinite; }
     .live-dot.offline { background:#F59E0B; animation:none; box-shadow:none; }
@@ -313,6 +315,7 @@
         <button id="call-mic-btn" class="call-ctrl-btn" type="button" title="Mute / Unmute mic">🎤</button>
         <button id="call-cam-btn" class="call-ctrl-btn" type="button" title="Turn camera off / on">📷</button>
         <button id="call-flip-btn" class="call-ctrl-btn" type="button" title="Flip camera">🔄</button>
+        <button id="call-retry-btn" class="call-ctrl-btn retry hidden" type="button" title="Retry call">↻ Retry</button>
         <button id="call-end-btn" class="call-ctrl-btn end" type="button" title="End call">📞</button>
       </div>
     </div>
@@ -820,10 +823,18 @@
 
 
     // --- WebRTC Live Video Calling v5.1 (ICE buffering + live diagnostics) ---
+    // --- ICE / TURN Configuration ---
+    // Default STUN works on most home networks. If calls fail with "ICE failed",
+    // uncomment and fill in a TURN server (e.g. Metered Open Relay, Twilio, or self-hosted coturn).
     const ICE_SERVERS = {
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun1.l.google.com:19302" }
+        // ,{
+        //   urls: "turn:YOUR_TURN_HOST:3478",
+        //   username: "YOUR_TURN_USERNAME",
+        //   credential: "YOUR_TURN_PASSWORD"
+        // }
       ]
     };
     let pc = null, localStream = null, remoteStream = null;
@@ -928,16 +939,18 @@
       pc.oniceconnectionstatechange = () => {
         if(!pc) return;
         const st = pc.iceConnectionState;
-        if(st === "connected" || st === "completed") setCallStatus("Connected");
-        else if(st === "checking") setCallStatus("ICE: checking...");
-        else if(st === "failed") setCallStatus("ICE failed (network/firewall)");
-        else if(st === "disconnected") setCallStatus("Disconnected");
+        const retryBtn = $("call-retry-btn");
+        if(st === "connected" || st === "completed") { setCallStatus("Connected"); if(retryBtn) retryBtn.classList.add("hidden"); }
+        else if(st === "checking") { setCallStatus("ICE: checking..."); if(retryBtn) retryBtn.classList.add("hidden"); }
+        else if(st === "failed") { setCallStatus("ICE failed — tap Retry"); if(retryBtn) retryBtn.classList.remove("hidden"); }
+        else if(st === "disconnected") { setCallStatus("Disconnected"); if(retryBtn) retryBtn.classList.remove("hidden"); }
       };
 
       pc.onconnectionstatechange = () => {
         if(!pc) return;
-        if(pc.connectionState === "connected") setCallStatus("Connected");
-        else if(pc.connectionState === "failed") setCallStatus("Connection failed");
+        const retryBtn = $("call-retry-btn");
+        if(pc.connectionState === "connected") { setCallStatus("Connected"); if(retryBtn) retryBtn.classList.add("hidden"); }
+        else if(pc.connectionState === "failed") { setCallStatus("Connection failed — tap Retry"); if(retryBtn) retryBtn.classList.remove("hidden"); }
       };
     }
 
@@ -1071,6 +1084,7 @@
       $("local-video").srcObject = null;
       $("remote-video").srcObject = null;
       $("video-call-overlay").classList.add("hidden");
+      const _rb = $("call-retry-btn"); if(_rb) _rb.classList.add("hidden");
       if(removeRemote && roomToRemove && isFirebaseConfigured && db){
         remove(ref(db, `calls/${roomToRemove}`)).catch(()=>{});
       }
@@ -1098,6 +1112,12 @@
     $("accept-call-btn").onclick = acceptIncomingCall;
     $("decline-call-btn").onclick = declineIncomingCall;
     $("call-end-btn").onclick = () => cleanupCallUI(true);
+    $("call-retry-btn").onclick = () => {
+      const targetRoom = activeCallRoomId || currentRoomId;
+      cleanupCallUI(true);
+      currentRoomId = targetRoom;
+      setTimeout(() => startVideoCall(), 250);
+    };
     $("call-mic-btn").onclick = () => {
       if(!localStream) return;
       micEnabled = !micEnabled;
