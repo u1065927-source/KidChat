@@ -236,7 +236,7 @@
     import { getDatabase, ref, onValue, push, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 
-    const firebaseConfig = { apiKey:"AIzaSyBgMz04BzFX4DERHsAGqKW0gcu9X3EvgFI", authDomain:"kidchat-fc8ea.firebaseapp.com", databaseURL:"https://kidchat-fc8ea-default-rtdb.europe-west1.firebasedatabase.app", projectId:"kidchat-fc8ea", storageBucket:"kidchat-fc8ea.firebasestorage.app", messagingSenderId:"46220994377", appId:"1:46220994377:web:5ac331bb8e108cbf5edc98" };
+    const firebaseConfig = { apiKey:"AIzaSyBgMz04BzFX4DERHsAGqKW0gcu9X3EvgfI", authDomain:"kidchat-fc8ea.firebaseapp.com", databaseURL:"https://kidchat-fc8ea-default-rtdb.europe-west1.firebasedatabase.app", projectId:"kidchat-fc8ea", storageBucket:"kidchat-fc8ea.firebasestorage.app", messagingSenderId:"46220994377", appId:"1:46220994377:web:5ac331bb8e108cbf5edc98" };
     const VAPID_KEY = "YOUR_VAPID_KEY";
     const CLOUDFLARE_WORKER_PUSH_URL = "";
     const FAMILY_ROOM_ID = "family";
@@ -289,7 +289,7 @@
           db=getDatabase(app); try{messaging=getMessaging(app);}catch{messaging=null;}
           loginModeBadge.textContent=appModeLabel.textContent="Live Sync"; loginModeBadge.className="badge badge-live";
           attachFirebase();
-        }catch(err){ alert("Firebase error: " + ((err && err.code) || (err && err.message) || err)); isFirebaseConfigured=false; initDemo(); }
+        }catch(err){ console.warn("Firebase init failed, falling back to Demo Mode:", err); isFirebaseConfigured=false; initDemo(); }
       }else{ initDemo(); }
     }
 
