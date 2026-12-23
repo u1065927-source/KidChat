@@ -14,7 +14,6 @@ self.addEventListener("push", (event) => {
   const data = payload.data || payload;
   if (!data.title && !data.body) return;
 
-  const title = data.title || "KidChat";
   const isCall = data.type === "incoming_call";
   const options = {
     body: data.body || "Tap to open KidChat",
@@ -23,21 +22,31 @@ self.addEventListener("push", (event) => {
     tag: data.tag || "kidchat-push",
     renotify: true,
     requireInteraction: isCall,
-    data: { url: data.url || "./" }
+    vibrate: isCall ? [300, 150, 300, 150, 300] : [150],
+    actions: isCall
+      ? [
+          { action: "answer", title: "📞 Answer" },
+          { action: "decline", title: "✕ Decline" }
+        ]
+      : [],
+    data: { url: data.url || "./", roomId: data.roomId || "" }
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(self.registration.showNotification(data.title || "KidChat", options));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification && event.notification.data && event.notification.data.url) || "./";
+  if (event.action === "decline") return;
+
+  const rawUrl = (event.notification && event.notification.data && event.notification.data.url) || "./";
+  const targetUrl = new URL(rawUrl, self.registration.scope).href;
+
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if ("focus" in client) {
-          client.navigate(targetUrl).catch(() => {});
-          return client.focus();
+        if (client.url.startsWith(self.registration.scope) && "focus" in client) {
+          return client.navigate(targetUrl).then(() => client.focus()).catch(() => client.focus());
         }
       }
       if (clients.openWindow) return clients.openWindow(targetUrl);

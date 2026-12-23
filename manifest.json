@@ -1,1 +1,20 @@
-{"name":"KidChat","short_name":"KidChat","id":"./","start_url":"./","scope":"./","display":"standalone","background_color":"#EEF2FF","theme_color":"#4F46E5","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/134/134914.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name": "KidChat",
+  "short_name": "KidChat",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEF2FF",
+  "theme_color": "#4F46E5",
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/134/134914.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
