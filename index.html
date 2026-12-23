@@ -112,6 +112,20 @@
     .profile-manage-item:last-child { border-bottom:none; }
     .error-text { color:var(--danger); font-size:13px; font-weight:700; margin-top:6px; }
     .toast { position:fixed; bottom:84px; left:50%; transform:translateX(-50%); background:#0F172A; color:#fff; padding:10px 16px; border-radius:999px; font-size:13px; font-weight:700; z-index:80; }
+
+    .attach-btn { width:42px; height:46px; border-radius:14px; border:1px solid var(--border); background:var(--surface-soft); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:19px; flex-shrink:0; }
+    .upload-bar-wrap { margin-bottom:8px; padding:8px 12px; border-radius:14px; background:#EEF2FF; border:1px solid #C7D2FE; display:flex; align-items:center; gap:10px; font-size:13px; font-weight:700; color:#3730A3; }
+    .upload-bar-track { flex:1; height:8px; border-radius:999px; background:#CBD5E1; overflow:hidden; }
+    .upload-bar-fill { height:100%; width:0%; background:var(--primary); transition:width .15s ease; }
+    .msg-media-img { display:block; max-width:min(340px,100%); max-height:360px; border-radius:14px; cursor:pointer; object-fit:contain; background:#0F172A; }
+    .msg-media-video { display:block; max-width:min(380px,100%); max-height:360px; border-radius:14px; background:#0F172A; }
+    .msg-file-card { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:rgba(15,23,42,.06); border:1px solid rgba(15,23,42,.12); text-decoration:none; color:inherit; min-width:200px; }
+    .msg-row.mine .msg-file-card { background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.28); color:#fff; }
+    .msg-file-meta { font-size:12px; opacity:.82; }
+    .msg-caption { margin-top:6px; }
+    .lightbox-overlay { position:fixed; inset:0; background:rgba(2,6,23,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; z-index:95; gap:12px; }
+    .lightbox-img { max-width:95vw; max-height:80vh; border-radius:14px; object-fit:contain; }
+    .lightbox-bar { display:flex; gap:10px; align-items:center; }
     .mobile-only { display:none; }
     @media (max-width:768px) {
       .mobile-only { display:inline-flex; }
@@ -176,10 +190,17 @@
       <div id="bedtime-banner" class="bedtime-banner hidden">🌙 Bedtime Lock is ON — chatting is paused until morning!</div>
       <div id="messages-area" class="messages-area"></div>
       <div class="composer-wrap">
+        <div id="upload-bar-wrap" class="upload-bar-wrap hidden">
+          <span id="upload-status-text">Uploading...</span>
+          <div class="upload-bar-track"><div id="upload-bar-fill" class="upload-bar-fill"></div></div>
+          <button id="cancel-upload-btn" class="btn btn-soft" style="padding:4px 10px;font-size:12px;" type="button">Cancel</button>
+        </div>
         <div id="quick-replies" class="quick-replies"></div>
         <div id="emoji-tray" class="emoji-tray hidden"></div>
         <form id="message-form" class="input-row">
           <button id="emoji-toggle-btn" class="icon-btn" type="button">😊</button>
+          <button id="attach-btn" class="attach-btn" type="button" title="Send photo, video, or file">📎</button>
+          <input id="file-input" type="file" class="hidden" accept="image/*,video/*,*/*" />
           <input id="msg-input" type="text" placeholder="Type a message..." maxlength="500" autocomplete="off" />
           <button id="send-btn" class="btn btn-primary btn-send" type="submit">Send</button>
         </form>
@@ -225,8 +246,15 @@
       <div class="control-box"><div class="control-title">Push Worker Status (New Messages Only)</div><div id="worker-push-status" class="control-desc">Checking...</div></div>
       <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Change Parent PIN</div><div style="display:flex;gap:8px;"><input id="new-parent-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" style="flex:1;height:40px;border:2px solid var(--border);border-radius:12px;padding:0 10px;" /><button id="save-parent-pin-btn" class="btn btn-primary" type="button">Save</button></div></div>
       <div class="control-box"><div class="control-title" style="margin-bottom:6px;">Manage Profiles</div><div id="parent-profiles-list"></div></div>
-      <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Chat History</div><div style="display:flex;gap:8px;"><button id="clear-room-btn" class="btn btn-warning" style="flex:1;" type="button">Clear This Room</button><button id="clear-all-btn" class="btn btn-danger" style="flex:1;" type="button">Clear ALL Rooms</button></div></div>
+      <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Chat History</div><div style="display:flex;gap:8px;"><button id="clear-room-btn" class="btn btn-warning" style="flex:1;" type="button">Clear This Room</button><button id="clear-all-btn" class="btn btn-danger" style="flex:1;" type="button">Clear ALL Rooms</button><button id="clear-media-btn" class="btn btn-soft" style="flex:1;" type="button">Clear Media</button></div></div>
       <button id="forget-device-btn" class="btn btn-warning" style="width:100%;" type="button">Forget Device Login</button>
+    </div>
+  </div>
+    <div id="lightbox-overlay" class="lightbox-overlay hidden">
+    <img id="lightbox-img" class="lightbox-img" alt="Full size attachment" />
+    <div class="lightbox-bar">
+      <a id="lightbox-download" class="btn btn-primary" download>Download Full Size</a>
+      <button id="lightbox-close" class="btn btn-soft" type="button">Close</button>
     </div>
   </div>
   <div id="toast" class="toast hidden"></div>
@@ -238,6 +266,9 @@
     import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 
     const firebaseConfig = { apiKey:"AIzaSyBgMz04BzFX4DERHsAGqKW0gcu9X3EvgfI", authDomain:"kidchat-fc8ea.firebaseapp.com", databaseURL:"https://kidchat-fc8ea-default-rtdb.europe-west1.firebasedatabase.app", projectId:"kidchat-fc8ea", storageBucket:"kidchat-fc8ea.firebasestorage.app", messagingSenderId:"46220994377", appId:"1:46220994377:web:5ac331bb8e108cbf5edc98" };
+    const CLOUDINARY_CLOUD_NAME = "k2rurqno";
+    const CLOUDINARY_UPLOAD_PRESET = "Kidchat_unsigned";
+    const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB client-side cap
     const VAPID_KEY = "YOUR_VAPID_KEY";
     const CLOUDFLARE_WORKER_PUSH_URL = "";
     const FAMILY_ROOM_ID = "family";
@@ -407,7 +438,8 @@
         const row=document.createElement("div");row.className=`msg-row ${mine?"mine":"theirs"}`;
         row.innerHTML=`<div class="msg-avatar" style="background:${sp?sp.color:(msg.senderColor||"#4F46E5")};">${sp?sp.emoji:(msg.senderEmoji||"💬")}</div><div class="msg-bubble-wrap"><div class="msg-meta"></div><div class="msg-bubble"></div></div>`;
         row.querySelector(".msg-meta").textContent=`${mine?"You":(sp?sp.name:(msg.senderName||"Friend"))} • ${formatTime(msg.timestamp)}`;
-        row.querySelector(".msg-bubble").textContent=msg.text||"";
+        const bubble=row.querySelector(".msg-bubble");
+        renderMessageContent(bubble,msg);
         messagesArea.appendChild(row);
       });
       messagesArea.scrollTop=messagesArea.scrollHeight;
@@ -445,6 +477,105 @@
       else signInAs(p.id);
     }
     function signInAs(id){currentProfileId=id;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();}
+
+    function formatBytes(bytes){
+      if(!bytes||bytes<=0)return "";
+      const units=["B","KB","MB","GB"];
+      const i=Math.min(units.length-1,Math.floor(Math.log(bytes)/Math.log(1024)));
+      return `${(bytes/Math.pow(1024,i)).toFixed(i===0?0:1)} ${units[i]}`;
+    }
+    function renderMessageContent(bubble,msg){
+      bubble.innerHTML="";
+      const url=msg.fileUrl||msg.mediaUrl||"";
+      const kind=msg.mediaKind||"";
+      const name=msg.fileName||"Attachment";
+      const sizeTxt=formatBytes(msg.fileSize||0);
+      if(url){
+        if(kind==="image"){
+          const img=document.createElement("img");
+          img.className="msg-media-img";img.src=url;img.alt=name;img.loading="lazy";
+          img.onclick=()=>openLightbox(url,name);
+          bubble.appendChild(img);
+        }else if(kind==="video"){
+          const vid=document.createElement("video");
+          vid.className="msg-media-video";vid.src=url;vid.controls=true;vid.playsInline=true;vid.preload="metadata";
+          bubble.appendChild(vid);
+        }else{
+          const card=document.createElement("a");
+          card.className="msg-file-card";card.href=url;card.target="_blank";card.rel="noopener noreferrer";card.download=name;
+          card.innerHTML=`<span style="font-size:24px;">📄</span><div style="min-width:0;flex:1;"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div><div class="msg-file-meta"></div></div><span>⬇️</span>`;
+          card.querySelector("div > div").textContent=name;
+          card.querySelector(".msg-file-meta").textContent=sizeTxt?`${sizeTxt} • Tap to open`:`Tap to open`;
+          bubble.appendChild(card);
+        }
+      }
+      if(msg.text){
+        const cap=document.createElement("div");
+        if(url)cap.className="msg-caption";
+        cap.textContent=msg.text;
+        bubble.appendChild(cap);
+      }
+    }
+    function openLightbox(url,name){
+      $("lightbox-img").src=url;
+      $("lightbox-download").href=url;
+      $("lightbox-download").download=name||"kidchat-media";
+      $("lightbox-overlay").classList.remove("hidden");
+    }
+    let activeUploadXhr=null;
+    function uploadToCloudinary(file){
+      return new Promise((resolve,reject)=>{
+        if(!CLOUDINARY_CLOUD_NAME||!CLOUDINARY_UPLOAD_PRESET)return reject(new Error("Cloudinary not configured."));
+        const endpoint=`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
+        const fd=new FormData();
+        fd.append("file",file);
+        fd.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);
+        const xhr=new XMLHttpRequest();
+        activeUploadXhr=xhr;
+        $("upload-bar-wrap").classList.remove("hidden");
+        $("upload-bar-fill").style.width="0%";
+        $("upload-status-text").textContent=`Uploading ${file.name} (0%)...`;
+        xhr.upload.onprogress=(e)=>{
+          if(e.lengthComputable){
+            const pct=Math.round((e.loaded/e.total)*100);
+            $("upload-bar-fill").style.width=`${pct}%`;
+            $("upload-status-text").textContent=`Uploading ${file.name} (${pct}%)...`;
+          }
+        };
+        xhr.onload=()=>{
+          activeUploadXhr=null;$("upload-bar-wrap").classList.add("hidden");
+          if(xhr.status>=200&&xhr.status<300){
+            try{resolve(JSON.parse(xhr.responseText));}catch{reject(new Error("Invalid Cloudinary response."));}
+          }else{reject(new Error(`Upload failed (${xhr.status}). Check preset is Unsigned.`));}
+        };
+        xhr.onerror=()=>{activeUploadXhr=null;$("upload-bar-wrap").classList.add("hidden");reject(new Error("Network error during upload."));};
+        xhr.onabort=()=>{activeUploadXhr=null;$("upload-bar-wrap").classList.add("hidden");reject(new Error("Upload cancelled."));};
+        xhr.open("POST",endpoint);
+        xhr.send(fd);
+      });
+    }
+    async function sendAttachment(file){
+      if(bedtimeLocked)return showToast("🌙 Bedtime Lock is ON!");
+      if(!file||!currentProfileId)return;
+      if(file.size>MAX_UPLOAD_BYTES)return showToast("File exceeds 50 MB limit.");
+      const me=getProfileById(currentProfileId);if(!me)return;
+      try{
+        const res=await uploadToCloudinary(file);
+        const mime=file.type||"";
+        const mediaKind=mime.startsWith("image/")?"image":(mime.startsWith("video/")?"video":"file");
+        const caption=(msgInput.value||"").trim();
+        const msg={senderId:me.id,senderName:me.name,senderEmoji:me.emoji,senderColor:me.color,text:caption,fileUrl:res.secure_url,mediaKind,fileName:file.name,fileSize:file.size,mimeType:mime,timestamp:Date.now()};
+        msgInput.value="";
+        if(isFirebaseConfigured&&db){
+          const r=push(ref(db,`rooms/${currentRoomId}/messages`));msg.id=r.key;seenMessageIds.add(msg.id);await set(r,msg);
+        }else{
+          msg.id=`demo_${Date.now()}_${Math.random().toString(36).slice(2,6)}`;seenMessageIds.add(msg.id);
+          roomsMessages[currentRoomId]=roomsMessages[currentRoomId]||{};roomsMessages[currentRoomId][msg.id]=msg;
+          saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();
+        }
+        showToast("Sent! 📎");
+      }catch(err){showToast(err.message||"Upload failed.");}
+    }
 
     async function sendMessage(raw){
       if(bedtimeLocked)return showToast("🌙 Bedtime Lock is ON!");
@@ -507,6 +638,19 @@
     $("toggle-bedtime-btn").onclick=async()=>{const next=!bedtimeLocked;if(isFirebaseConfigured&&db)await set(ref(db,"settings/bedtimeLocked"),next);else{bedtimeLocked=next;saveJSON(STORAGE_KEYS.demoBedtime,next);renderBedtime();}};
     $("save-parent-pin-btn").onclick=()=>{const v=$("new-parent-pin-input").value.trim();if(!/^\d{4}$/.test(v))return showToast("Enter 4 digits.");localStorage.setItem(STORAGE_KEYS.parentPin,v);$("new-parent-pin-input").value="";showToast("Parent PIN updated!");};
     $("clear-room-btn").onclick=async()=>{if(isFirebaseConfigured&&db)await remove(ref(db,`rooms/${currentRoomId}/messages`));else{roomsMessages[currentRoomId]={};saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}showToast("Room cleared.");};
+        $("attach-btn").onclick=()=>{if(bedtimeLocked)return showToast("🌙 Bedtime Lock is ON!");$("file-input").click();};
+    $("file-input").onchange=(e)=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)sendAttachment(f);};
+    $("cancel-upload-btn").onclick=()=>{if(activeUploadXhr)activeUploadXhr.abort();};
+    $("lightbox-close").onclick=()=>$("lightbox-overlay").classList.add("hidden");
+    $("lightbox-overlay").onclick=(e)=>{if(e.target===$("lightbox-overlay"))$("lightbox-overlay").classList.add("hidden");};
+    $("clear-media-btn").onclick=async()=>{
+      const map=roomsMessages[currentRoomId]||{};
+      const mediaIds=Object.entries(map).filter(([,m])=>m&&(m.fileUrl||m.mediaUrl)).map(([id])=>id);
+      if(!mediaIds.length)return showToast("No media in this room.");
+      if(isFirebaseConfigured&&db){await Promise.all(mediaIds.map(id=>remove(ref(db,`rooms/${currentRoomId}/messages/${id}`))));}
+      else{mediaIds.forEach(id=>delete map[id]);saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}
+      showToast(`Removed ${mediaIds.length} media item(s).`);
+    };
     $("clear-all-btn").onclick=async()=>{if(isFirebaseConfigured&&db)await remove(ref(db,"rooms"));else{roomsMessages={};saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}showToast("All rooms cleared.");};
     $("forget-device-btn").onclick=()=>{localStorage.removeItem(STORAGE_KEYS.activeProfile);currentProfileId=null;loginSavedBadge.classList.add("hidden");headerSavedTag.classList.add("hidden");parentModal.classList.add("hidden");showLogin();};
 
