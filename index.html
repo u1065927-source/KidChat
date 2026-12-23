@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KidChat</title>
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="KidChat" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/134/134914.png" />
+  <style>
+    :root { --bg:#EEF2FF; --surface:#FFFFFF; --surface-soft:#F8FAFC; --primary:#4F46E5; --primary-hover:#4338CA; --primary-soft:#E0E7FF; --text:#1E293B; --text-muted:#64748B; --border:#E2E8F0; --danger:#EF4444; --danger-soft:#FEE2E2; --success:#10B981; --success-soft:#D1FAE5; --warning:#F59E0B; --warning-soft:#FEF3C7; --shadow:0 10px 30px -10px rgba(79,70,229,0.16); }
+    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+    html, body { height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); overflow:hidden; }
+    button, input { font:inherit; color:inherit; }
+    .hidden { display:none !important; }
+    #login-screen { height:100%; overflow-y:auto; display:flex; align-items:center; justify-content:center; padding:20px; background:radial-gradient(circle at top left,#C7D2FE 0%,#EEF2FF 45%,#F8FAFC 100%); }
+    .login-card { width:100%; max-width:540px; background:var(--surface); border-radius:28px; padding:28px 24px; box-shadow:var(--shadow); text-align:center; }
+    .brand-icon { width:68px; height:68px; margin:0 auto 12px; border-radius:22px; background:linear-gradient(135deg,#6366F1,#4F46E5); color:#fff; display:flex; align-items:center; justify-content:center; font-size:34px; }
+    .login-card h1 { font-size:30px; font-weight:800; }
+    .login-subtitle { color:var(--text-muted); margin-top:4px; font-size:15px; }
+    .status-row { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .badge { display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:999px; font-size:12px; font-weight:700; }
+    .badge-demo { background:var(--warning-soft); color:#B45309; }
+    .badge-live { background:var(--success-soft); color:#047857; }
+    .badge-saved { background:var(--primary-soft); color:var(--primary); }
+    .profiles-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(126px,1fr)); gap:12px; margin:22px 0 18px; }
+    .profile-tile { border:2px solid var(--border); background:var(--surface-soft); border-radius:20px; padding:16px 10px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:8px; position:relative; }
+    .profile-tile:hover { border-color:var(--primary); transform:translateY(-2px); }
+    .profile-avatar { width:58px; height:58px; border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:30px; color:#fff; }
+    .profile-name { font-weight:700; font-size:15px; word-break:break-word; }
+    .pin-dot { position:absolute; top:8px; right:8px; font-size:12px; background:#fff; border-radius:999px; padding:2px 5px; }
+    .add-profile-tile { border:2px dashed #A5B4FC; background:#EEF2FF; color:var(--primary); }
+    .add-profile-tile .profile-avatar { background:#E0E7FF; color:var(--primary); font-size:28px; font-weight:800; }
+    #app-screen { height:100%; display:flex; background:var(--bg); position:relative; }
+    .sidebar { width:270px; flex-shrink:0; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; z-index:40; }
+    .sidebar-header { padding:16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+    .sidebar-brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; }
+    .mini-logo { width:36px; height:36px; border-radius:12px; background:linear-gradient(135deg,#6366F1,#4F46E5); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; }
+    .sidebar-section-label { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); padding:14px 16px 6px; }
+    .room-list { flex:1; overflow-y:auto; padding:0 10px 16px; display:flex; flex-direction:column; gap:4px; }
+    .room-item { width:100%; border:none; background:transparent; border-radius:14px; padding:10px 12px; display:flex; align-items:center; gap:10px; cursor:pointer; text-align:left; }
+    .room-item.active { background:var(--primary-soft); color:var(--primary); font-weight:700; }
+    .room-avatar { width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; color:#fff; }
+    .room-info { min-width:0; flex:1; }
+    .room-title { font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .room-sub { font-size:12px; color:var(--text-muted); }
+    .unread-dot { width:10px; height:10px; border-radius:999px; background:#F43F5E; flex-shrink:0; }
+    .drawer-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.35); z-index:35; }
+    .chat-main { flex:1; min-width:0; display:flex; flex-direction:column; height:100%; }
+    .chat-header { background:var(--surface); border-bottom:1px solid var(--border); padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .header-left { display:flex; align-items:center; gap:10px; min-width:0; }
+    .header-room-title { font-size:17px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .header-room-sub { font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:6px; }
+    .header-actions { display:flex; align-items:center; gap:6px; }
+    .icon-btn { width:40px; height:40px; border-radius:12px; border:1px solid var(--border); background:var(--surface-soft); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:18px; }
+    .icon-btn.notif-on { background:var(--success-soft); border-color:#6EE7B7; }
+    .me-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 10px 5px 6px; border-radius:999px; border:1px solid var(--border); background:var(--surface-soft); cursor:pointer; font-size:13px; font-weight:700; max-width:140px; }
+    .me-pill span.name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .me-pill-avatar { width:26px; height:26px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; font-size:15px; color:#fff; }
+    .mobile-room-bar { display:none; background:var(--surface); border-bottom:1px solid var(--border); padding:8px 12px; gap:8px; overflow-x:auto; }
+    .room-chip { border:1px solid var(--border); background:var(--surface-soft); border-radius:999px; padding:6px 12px; font-size:13px; font-weight:700; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+    .room-chip.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .bedtime-banner { background:#312E81; color:#fff; padding:9px 14px; font-size:13px; font-weight:700; text-align:center; }
+    .messages-area { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+    .empty-state { margin:auto; text-align:center; color:var(--text-muted); padding:24px; }
+    .msg-row { display:flex; align-items:flex-end; gap:8px; max-width:82%; }
+    .msg-row.mine { align-self:flex-end; flex-direction:row-reverse; }
+    .msg-row.theirs { align-self:flex-start; }
+    .msg-avatar { width:34px; height:34px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; color:#fff; flex-shrink:0; }
+    .msg-bubble-wrap { display:flex; flex-direction:column; gap:3px; min-width:0; }
+    .msg-row.mine .msg-bubble-wrap { align-items:flex-end; }
+    .msg-meta { font-size:11px; color:var(--text-muted); font-weight:600; padding:0 4px; }
+    .msg-bubble { padding:10px 14px; border-radius:18px; font-size:15px; line-height:1.4; word-break:break-word; }
+    .msg-row.theirs .msg-bubble { background:var(--surface); border-bottom-left-radius:6px; border:1px solid var(--border); }
+    .msg-row.mine .msg-bubble { background:var(--primary); color:#fff; border-bottom-right-radius:6px; }
+    .composer-wrap { background:var(--surface); border-top:1px solid var(--border); padding:8px 12px 12px; }
+    .quick-replies { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; }
+    .quick-btn { border:1px solid #C7D2FE; background:#EEF2FF; color:#3730A3; border-radius:999px; padding:6px 12px; font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; }
+    .emoji-tray { display:flex; flex-wrap:wrap; gap:6px; padding:8px; margin-bottom:8px; background:var(--surface-soft); border:1px solid var(--border); border-radius:16px; }
+    .emoji-pick { width:38px; height:38px; border:none; background:#fff; border-radius:10px; font-size:21px; cursor:pointer; }
+    .input-row { display:flex; align-items:center; gap:8px; }
+    #msg-input { flex:1; height:46px; border:2px solid var(--border); border-radius:16px; padding:0 14px; font-size:15px; outline:none; background:var(--surface-soft); }
+    .btn { border:none; border-radius:14px; padding:10px 16px; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+    .btn-primary { background:var(--primary); color:#fff; }
+    .btn-soft { background:var(--surface-soft); color:var(--text); border:1px solid var(--border); }
+    .btn-danger { background:var(--danger-soft); color:#B91C1C; }
+    .btn-warning { background:var(--warning-soft); color:#B45309; }
+    .btn-send { height:46px; padding:0 18px; border-radius:16px; font-size:15px; }
+    .modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex; align-items:center; justify-content:center; padding:16px; z-index:60; }
+    .modal-card { width:100%; max-width:440px; max-height:90vh; overflow-y:auto; background:#fff; border-radius:24px; padding:22px; }
+    .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+    .modal-header h2 { font-size:20px; font-weight:800; }
+    .field { margin-bottom:14px; }
+    .field label { display:block; font-size:13px; font-weight:700; margin-bottom:6px; }
+    .field input[type="text"], .field input[type="password"] { width:100%; height:44px; border:2px solid var(--border); border-radius:14px; padding:0 12px; font-size:15px; }
+    .preview-card { display:flex; align-items:center; gap:12px; padding:12px; background:var(--surface-soft); border:1px solid var(--border); border-radius:16px; margin-bottom:14px; }
+    .avatar-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+    .avatar-choice { height:44px; border-radius:12px; border:2px solid var(--border); background:var(--surface-soft); font-size:22px; cursor:pointer; }
+    .avatar-choice.selected { border-color:var(--primary); background:var(--primary-soft); }
+    .color-row { display:flex; gap:10px; flex-wrap:wrap; }
+    .color-swatch { width:36px; height:36px; border-radius:999px; border:3px solid transparent; cursor:pointer; }
+    .color-swatch.selected { border-color:#0F172A; }
+    .control-box { background:var(--surface-soft); border:1px solid var(--border); border-radius:16px; padding:12px; margin-bottom:12px; }
+    .control-box-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .control-title { font-size:14px; font-weight:800; }
+    .control-desc { font-size:12px; color:var(--text-muted); margin-top:2px; }
+    .profile-manage-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); }
+    .profile-manage-item:last-child { border-bottom:none; }
+    .error-text { color:var(--danger); font-size:13px; font-weight:700; margin-top:6px; }
+    .toast { position:fixed; bottom:84px; left:50%; transform:translateX(-50%); background:#0F172A; color:#fff; padding:10px 16px; border-radius:999px; font-size:13px; font-weight:700; z-index:80; }
+    .mobile-only { display:none; }
+    @media (max-width:768px) {
+      .mobile-only { display:inline-flex; }
+      .mobile-room-bar { display:flex; }
+      .sidebar { position:fixed; top:0; bottom:0; left:0; transform:translateX(-100%); transition:transform .22s ease; }
+      .sidebar.open { transform:translateX(0); }
+      .msg-row { max-width:90%; }
+      .me-pill span.name { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <section id="login-screen">
+    <div class="login-card">
+      <div class="brand-icon">💬</div>
+      <h1>KidChat</h1>
+      <p class="login-subtitle">Tap your picture to start chatting!</p>
+      <div class="status-row">
+        <span id="login-mode-badge" class="badge badge-demo">Demo Mode</span>
+        <span id="login-saved-badge" class="badge badge-saved hidden">Saved on this device</span>
+      </div>
+      <div id="profiles-grid" class="profiles-grid"></div>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button id="login-parent-btn" class="btn btn-soft" type="button">🛡️ Parent Controls</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="app-screen" class="hidden">
+    <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand"><div class="mini-logo">💬</div><span>KidChat</span></div>
+        <button id="close-drawer-btn" class="icon-btn mobile-only" type="button">✕</button>
+      </div>
+      <div class="sidebar-section-label">Group Room</div>
+      <div class="room-list" id="group-room-list" style="flex:0;"></div>
+      <div class="sidebar-section-label">Direct Messages</div>
+      <div class="room-list" id="dm-room-list"></div>
+    </aside>
+    <main class="chat-main">
+      <header class="chat-header">
+        <div class="header-left">
+          <button id="open-drawer-btn" class="icon-btn mobile-only" type="button">☰</button>
+          <div id="header-room-avatar" class="room-avatar" style="background:#4F46E5;">🏠</div>
+          <div style="min-width:0;">
+            <div id="header-room-title" class="header-room-title">Family &amp; Friends</div>
+            <div class="header-room-sub"><span id="app-mode-label">Demo Mode</span><span id="header-saved-tag" class="hidden">• Saved</span></div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="notif-toggle-btn" class="icon-btn" type="button">🔕</button>
+          <button id="me-pill-btn" class="me-pill" type="button">
+            <span id="me-pill-avatar" class="me-pill-avatar" style="background:#4F46E5;">😀</span>
+            <span id="me-pill-name" class="name">Me</span>
+          </button>
+          <button id="parent-btn" class="icon-btn" type="button">🛡️</button>
+          <button id="switch-profile-btn" class="icon-btn" type="button">🔄</button>
+        </div>
+      </header>
+      <div id="mobile-room-bar" class="mobile-room-bar"></div>
+      <div id="bedtime-banner" class="bedtime-banner hidden">🌙 Bedtime Lock is ON — chatting is paused until morning!</div>
+      <div id="messages-area" class="messages-area"></div>
+      <div class="composer-wrap">
+        <div id="quick-replies" class="quick-replies"></div>
+        <div id="emoji-tray" class="emoji-tray hidden"></div>
+        <form id="message-form" class="input-row">
+          <button id="emoji-toggle-btn" class="icon-btn" type="button">😊</button>
+          <input id="msg-input" type="text" placeholder="Type a message..." maxlength="500" autocomplete="off" />
+          <button id="send-btn" class="btn btn-primary btn-send" type="submit">Send</button>
+        </form>
+      </div>
+    </main>
+  </section>
+
+  <div id="profile-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header"><h2 id="profile-modal-title">Create Profile</h2><button id="close-profile-modal" class="icon-btn" type="button">✕</button></div>
+      <div class="preview-card"><div id="preview-avatar" class="profile-avatar" style="background:#4F46E5;">🚀</div><div><div id="preview-name" style="font-weight:800;font-size:17px;">Your Name</div><div style="font-size:12px;color:var(--text-muted);">Live preview</div></div></div>
+      <div class="field"><label for="profile-name-input">Display Name (up to 16 chars)</label><input id="profile-name-input" type="text" maxlength="16" /></div>
+      <div class="field"><label>Pick Your Avatar</label><div id="avatar-grid" class="avatar-grid"></div></div>
+      <div class="field"><label>Pick Your Color</label><div id="color-row" class="color-row"></div></div>
+      <div class="field"><label for="profile-pin-input">Optional 4-Digit Kid PIN</label><input id="profile-pin-input" type="password" inputmode="numeric" maxlength="4" /></div>
+      <div id="profile-modal-error" class="error-text hidden"></div>
+      <div style="display:flex;gap:10px;margin-top:16px;"><button id="save-profile-btn" class="btn btn-primary" style="flex:1;" type="button">Save Profile</button><button id="cancel-profile-btn" class="btn btn-soft" type="button">Cancel</button></div>
+    </div>
+  </div>
+
+  <div id="kid-pin-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width:340px;text-align:center;">
+      <div class="modal-header" style="justify-content:center;position:relative;"><h2 id="kid-pin-title">Enter PIN</h2><button id="close-kid-pin-modal" class="icon-btn" type="button" style="position:absolute;right:0;">✕</button></div>
+      <p id="kid-pin-subtitle" style="font-size:14px;color:var(--text-muted);margin-bottom:14px;">Enter your 4-digit PIN.</p>
+      <div class="field"><input id="kid-pin-entry" type="password" inputmode="numeric" maxlength="4" style="text-align:center;font-size:22px;letter-spacing:.3em;" /><div id="kid-pin-error" class="error-text hidden"></div></div>
+      <button id="confirm-kid-pin-btn" class="btn btn-primary" style="width:100%;" type="button">Unlock</button>
+    </div>
+  </div>
+
+  <div id="parent-pin-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width:340px;text-align:center;">
+      <div class="modal-header" style="justify-content:center;position:relative;"><h2>🛡️ Parent PIN</h2><button id="close-parent-pin-modal" class="icon-btn" type="button" style="position:absolute;right:0;">✕</button></div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">Default PIN is <strong>1234</strong>.</p>
+      <div class="field"><input id="parent-pin-entry" type="password" inputmode="numeric" maxlength="4" style="text-align:center;font-size:22px;letter-spacing:.3em;" /><div id="parent-pin-error" class="error-text hidden"></div></div>
+      <button id="confirm-parent-pin-btn" class="btn btn-primary" style="width:100%;" type="button">Open Parent Controls</button>
+    </div>
+  </div>
+
+  <div id="parent-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header"><h2>🛡️ Parent Controls</h2><button id="close-parent-modal" class="icon-btn" type="button">✕</button></div>
+      <div class="control-box"><div class="control-box-row"><div><div class="control-title">Bedtime Lock</div><div class="control-desc">Pauses sending across all rooms.</div></div><button id="toggle-bedtime-btn" class="btn btn-soft" type="button">OFF</button></div></div>
+      <div class="control-box"><div class="control-title">Push Worker Status (New Messages Only)</div><div id="worker-push-status" class="control-desc">Checking...</div></div>
+      <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Change Parent PIN</div><div style="display:flex;gap:8px;"><input id="new-parent-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" style="flex:1;height:40px;border:2px solid var(--border);border-radius:12px;padding:0 10px;" /><button id="save-parent-pin-btn" class="btn btn-primary" type="button">Save</button></div></div>
+      <div class="control-box"><div class="control-title" style="margin-bottom:6px;">Manage Profiles</div><div id="parent-profiles-list"></div></div>
+      <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Chat History</div><div style="display:flex;gap:8px;"><button id="clear-room-btn" class="btn btn-warning" style="flex:1;" type="button">Clear This Room</button><button id="clear-all-btn" class="btn btn-danger" style="flex:1;" type="button">Clear ALL Rooms</button></div></div>
+      <button id="forget-device-btn" class="btn btn-warning" style="width:100%;" type="button">Forget Device Login</button>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, onValue, push, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+
+    const firebaseConfig = { apiKey:"YOUR_API_KEY", authDomain:"YOUR_PROJECT.firebaseapp.com", databaseURL:"https://YOUR_PROJECT-default-rtdb.firebaseio.com", projectId:"YOUR_PROJECT", storageBucket:"YOUR_PROJECT.appspot.com", messagingSenderId:"YOUR_SENDER_ID", appId:"YOUR_APP_ID" };
+    const VAPID_KEY = "YOUR_VAPID_KEY";
+    const CLOUDFLARE_WORKER_PUSH_URL = "";
+    const FAMILY_ROOM_ID = "family";
+    const STORAGE_KEYS = { activeProfile:"kidchat_active_profile_v1", parentPin:"kidchat_parent_pin_v1", lastRead:"kidchat_last_read_v1", notifEnabled:"kidchat_notif_enabled_v1", demoProfiles:"kidchat_demo_profiles_v1", demoRooms:"kidchat_demo_rooms_v1", demoBedtime:"kidchat_demo_bedtime_v1" };
+    const AVATAR_CHOICES = ["🚀","🦄","🦖","🐱","🐶","🦊","🐼","🐸","🦁","🐙","🌟","⚽","🎮","🎨","🎵","🍕","🍦","🌈","🤖","🧑‍🚀"];
+    const COLOR_CHOICES = ["#4F46E5","#EC4899","#10B981","#F59E0B","#0EA5E9","#8B5CF6"];
+    const QUICK_REPLIES = ["Hi everyone! 👋","Dinner's ready? 🍕","Look at this! ✨","On my way! 🏃","Goodnight! 🌙","Haha 😂","Okay! 👍"];
+    const EMOJI_TRAY = ["😀","😂","😍","🥳","😎","🤗","😴","🤔","👍","👏","🙌","❤️","💖","🎉","⭐","🔥","🚀","🎮","⚽","🎨","🍕","🍦","🐶","🐱"];
+    const DEFAULT_PROFILES = [{ id:"dad", name:"Dad", emoji:"🧔", color:"#4F46E5", pin:"" },{ id:"josh", name:"Josh", emoji:"🚀", color:"#0EA5E9", pin:"" },{ id:"lilah", name:"Lilah", emoji:"🦄", color:"#EC4899", pin:"" }];
+
+    let isFirebaseConfigured=false, app=null, db=null, auth=null, messaging=null, lastPushToken="";
+    let profiles=[], roomsMessages={}, currentProfileId=null, currentRoomId=FAMILY_ROOM_ID, bedtimeLocked=false;
+    let lastReadMap=loadJSON(STORAGE_KEYS.lastRead,{}), pushEnabled=loadJSON(STORAGE_KEYS.notifEnabled,false);
+    let editingProfileId=null, pendingKidProfile=null, selectedAvatar=AVATAR_CHOICES[0], selectedColor=COLOR_CHOICES[0], hasInitialRoomLoad=false;
+    const seenMessageIds = new Set();
+
+    const $=id=>document.getElementById(id);
+    const loginScreen=$("login-screen"), appScreen=$("app-screen"), loginModeBadge=$("login-mode-badge"), loginSavedBadge=$("login-saved-badge"), profilesGrid=$("profiles-grid");
+    const sidebar=$("sidebar"), drawerBackdrop=$("drawer-backdrop"), groupRoomList=$("group-room-list"), dmRoomList=$("dm-room-list"), mobileRoomBar=$("mobile-room-bar");
+    const headerRoomAvatar=$("header-room-avatar"), headerRoomTitle=$("header-room-title"), appModeLabel=$("app-mode-label"), headerSavedTag=$("header-saved-tag");
+    const notifToggleBtn=$("notif-toggle-btn"), mePillBtn=$("me-pill-btn"), mePillAvatar=$("me-pill-avatar"), mePillName=$("me-pill-name");
+    const bedtimeBanner=$("bedtime-banner"), messagesArea=$("messages-area"), quickRepliesEl=$("quick-replies"), emojiTray=$("emoji-tray"), msgInput=$("msg-input"), sendBtn=$("send-btn");
+    const profileModal=$("profile-modal"), kidPinModal=$("kid-pin-modal"), parentPinModal=$("parent-pin-modal"), parentModal=$("parent-modal"), toastEl=$("toast");
+
+    function loadJSON(k,f){ try{const r=localStorage.getItem(k);return r?JSON.parse(r):f;}catch{return f;} }
+    function saveJSON(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch{} }
+    function showToast(t){ toastEl.textContent=t; toastEl.classList.remove("hidden"); clearTimeout(showToast._t); showToast._t=setTimeout(()=>toastEl.classList.add("hidden"),2600); }
+    function getParentPin(){ return localStorage.getItem(STORAGE_KEYS.parentPin)||"1234"; }
+    function getDmRoomId(a,b){ const s=[a,b].sort(); return `dm_${s[0]}__${s[1]}`; }
+    function getProfileById(id){ return profiles.find(p=>p.id===id)||null; }
+    function getRoomMeta(id){ if(id===FAMILY_ROOM_ID)return{id,title:"Family & Friends",emoji:"🏠",color:"#4F46E5"}; if(id.startsWith("dm_")){const parts=id.slice(3).split("__");const other=getProfileById(parts.find(p=>p!==currentProfileId)||parts[0]);if(other)return{id,title:other.name,emoji:other.emoji,color:other.color};} return{id,title:"Chat Room",emoji:"💬",color:"#4F46E5"}; }
+    function formatTime(ts){ return ts?new Date(ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):""; }
+    function slugId(n){ return `${n.toLowerCase().replace(/[^a-z0-9]+/g,"").slice(0,10)||"kid"}_${Math.random().toString(36).slice(2,6)}`; }
+    function isWorkerConfigured(){ return Boolean(CLOUDFLARE_WORKER_PUSH_URL && CLOUDFLARE_WORKER_PUSH_URL.trim()); }
+    function isVapidConfigured(){ return Boolean(VAPID_KEY && VAPID_KEY !== "YOUR_VAPID_KEY"); }
+
+    function setupControls(){
+      QUICK_REPLIES.forEach(t=>{const b=document.createElement("button");b.type="button";b.className="quick-btn";b.textContent=t;b.onclick=()=>sendMessage(t);quickRepliesEl.appendChild(b);});
+      EMOJI_TRAY.forEach(e=>{const b=document.createElement("button");b.type="button";b.className="emoji-pick";b.textContent=e;b.onclick=()=>{msgInput.value+=e;msgInput.focus();};emojiTray.appendChild(b);});
+      AVATAR_CHOICES.forEach(e=>{const b=document.createElement("button");b.type="button";b.className="avatar-choice";b.textContent=e;b.dataset.emoji=e;b.onclick=()=>{selectedAvatar=e;updatePreview();};$("avatar-grid").appendChild(b);});
+      COLOR_CHOICES.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="color-swatch";b.style.background=c;b.dataset.color=c;b.onclick=()=>{selectedColor=c;updatePreview();};$("color-row").appendChild(b);});
+    }
+
+    async function initApp(){
+      setupControls(); syncNotifUI(); syncWorkerStatus();
+      isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY" && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("YOUR_PROJECT"));
+      if(isFirebaseConfigured){
+        try{
+          app=initializeApp(firebaseConfig); auth=getAuth(app); await setPersistence(auth,browserLocalPersistence); await signInAnonymously(auth);
+          db=getDatabase(app); try{messaging=getMessaging(app);}catch{messaging=null;}
+          loginModeBadge.textContent=appModeLabel.textContent="Live Sync"; loginModeBadge.className="badge badge-live";
+          attachFirebase();
+        }catch{ isFirebaseConfigured=false; initDemo(); }
+      }else{ initDemo(); }
+    }
+
+    function initDemo(){
+      loginModeBadge.textContent=appModeLabel.textContent="Demo Mode"; loginModeBadge.className="badge badge-demo";
+      profiles = loadJSON(STORAGE_KEYS.demoProfiles, null) || DEFAULT_PROFILES.map(p=>({...p}));
+      roomsMessages = loadJSON(STORAGE_KEYS.demoRooms, null) || { [FAMILY_ROOM_ID]: { welcome_1:{ id:"welcome_1", senderId:"dad", senderName:"Dad", senderEmoji:"🧔", senderColor:"#4F46E5", text:"Welcome to KidChat! 😊", timestamp:Date.now() } } };
+      bedtimeLocked = Boolean(loadJSON(STORAGE_KEYS.demoBedtime, false));
+      markSeen(); hasInitialRoomLoad=true; restoreLogin(); renderAll();
+    }
+
+    function attachFirebase(){
+      onValue(ref(db,"profiles"),s=>{const v=s.val();profiles=v?Object.values(v):DEFAULT_PROFILES.map(p=>({...p}));if(!v)DEFAULT_PROFILES.forEach(p=>set(ref(db,`profiles/${p.id}`),p));restoreLogin();renderAll();});
+      onValue(ref(db,"rooms"),s=>{const v=s.val()||{};const next={};for(const[k,d]of Object.entries(v))next[k]=(d&&d.messages)||{};if(!hasInitialRoomLoad){roomsMessages=next;markSeen();hasInitialRoomLoad=true;}else{notifyNew(next);roomsMessages=next;}renderRooms();renderMessages();});
+      onValue(ref(db,"settings/bedtimeLocked"),s=>{bedtimeLocked=Boolean(s.val());renderBedtime();});
+    }
+
+    function markSeen(){ for(const m of Object.values(roomsMessages))for(const id of Object.keys(m||{}))seenMessageIds.add(id); }
+    function notifyNew(next){
+      if(!currentProfileId)return;
+      for(const[roomId,map]of Object.entries(next)){
+        if(roomId.startsWith("dm_")&&!roomId.includes(currentProfileId))continue;
+        for(const[id,msg]of Object.entries(map||{})){
+          if(seenMessageIds.has(id))continue; seenMessageIds.add(id);
+          if(!msg||msg.senderId===currentProfileId)continue;
+          const viewing=!appScreen.classList.contains("hidden")&&roomId===currentRoomId&&document.visibilityState==="visible";
+          if(!viewing&&pushEnabled&&"Notification"in window&&Notification.permission==="granted"){
+            const title=roomId===FAMILY_ROOM_ID?`${msg.senderEmoji||"💬"} ${msg.senderName} in Family & Friends`:`${msg.senderEmoji||"💬"} ${msg.senderName}`;
+            const n=new Notification(title,{body:msg.text||"Sent a message",icon:"https://cdn-icons-png.flaticon.com/512/134/134914.png"});
+            n.onclick=()=>{window.focus();openRoom(roomId);n.close();};
+          }
+        }
+      }
+    }
+
+    function restoreLogin(){
+      const saved=localStorage.getItem(STORAGE_KEYS.activeProfile);
+      const ok=Boolean(saved&&getProfileById(saved));
+      loginSavedBadge.classList.toggle("hidden",!ok); headerSavedTag.classList.toggle("hidden",!ok);
+      if(!currentProfileId&&ok){currentProfileId=saved;showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();}
+    }
+
+    function syncNotifUI(){ const ok="Notification"in window&&Notification.permission==="granted"&&pushEnabled; notifToggleBtn.textContent=ok?"🔔":"🔕"; notifToggleBtn.classList.toggle("notif-on",ok); }
+    function syncWorkerStatus(){
+      const el=$("worker-push-status"); if(!el)return;
+      const perm="Notification"in window?Notification.permission:"unsupported";
+      if(isWorkerConfigured()&&isVapidConfigured()&&perm==="granted")el.textContent="Ready — wake-up push enabled for new messages.";
+      else if(!isFirebaseConfigured)el.textContent="Demo Mode — in-tab alerts work after enabling the bell button.";
+      else el.textContent="Foreground alerts only. Add VAPID_KEY & CLOUDFLARE_WORKER_PUSH_URL for closed-app wake-up push.";
+    }
+
+    async function toggleNotifs(){
+      if(!("Notification"in window))return showToast("Notifications unsupported.");
+      if(pushEnabled&&Notification.permission==="granted"){pushEnabled=false;saveJSON(STORAGE_KEYS.notifEnabled,false);syncNotifUI();syncWorkerStatus();return showToast("Notifications muted.");}
+      const perm=await Notification.requestPermission();
+      if(perm!=="granted"){pushEnabled=false;saveJSON(STORAGE_KEYS.notifEnabled,false);syncNotifUI();syncWorkerStatus();return showToast("Permission blocked.");}
+      pushEnabled=true;saveJSON(STORAGE_KEYS.notifEnabled,true);syncNotifUI();syncWorkerStatus();showToast("Notifications ON! 🔔");
+      if(isFirebaseConfigured)registerPush();
+    }
+
+    async function registerPush(){
+      if(!isFirebaseConfigured||!messaging||!currentProfileId||!("serviceWorker"in navigator)||!isVapidConfigured())return;
+      try{
+        const reg=await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+        const token=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+        if(token&&token!==lastPushToken){lastPushToken=token;await set(ref(db,`fcmTokens/${currentProfileId}/${token.replace(/[.#$\[\]]/g,"_")}`),token);}
+      }catch{}
+    }
+
+    function renderAll(){
+      profilesGrid.innerHTML="";
+      profiles.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="profile-tile";b.innerHTML=`${p.pin?'<span class="pin-dot">🔒</span>':""}<div class="profile-avatar" style="background:${p.color};">${p.emoji}</div><div class="profile-name"></div>`;b.querySelector(".profile-name").textContent=p.name;b.onclick=()=>pickProfile(p);profilesGrid.appendChild(b);});
+      const add=document.createElement("button");add.type="button";add.className="profile-tile add-profile-tile";add.innerHTML=`<div class="profile-avatar">+</div><div class="profile-name">Create Profile</div>`;add.onclick=()=>openProfileModal(null);profilesGrid.appendChild(add);
+      const me=getProfileById(currentProfileId);
+      if(me){mePillAvatar.textContent=me.emoji;mePillAvatar.style.background=me.color;mePillName.textContent=me.name;}
+      renderRooms();renderMessages();renderBedtime();renderParentProfiles();
+    }
+
+    function hasUnread(roomId){
+      if(roomId===currentRoomId)return false;
+      const map=roomsMessages[roomId];if(!map)return false;
+      const lr=lastReadMap[roomId]||0;
+      return Object.values(map).some(m=>m&&m.senderId!==currentProfileId&&(m.timestamp||0)>lr);
+    }
+
+    function renderRooms(){
+      if(!currentProfileId)return;
+      groupRoomList.innerHTML="";dmRoomList.innerHTML="";mobileRoomBar.innerHTML="";
+      const list=[{id:FAMILY_ROOM_ID,title:"Family & Friends",sub:"Everyone together",emoji:"🏠",color:"#4F46E5",group:true}];
+      profiles.forEach(p=>{if(p.id!==currentProfileId)list.push({id:getDmRoomId(currentProfileId,p.id),title:p.name,sub:"Direct message",emoji:p.emoji,color:p.color,group:false});});
+      list.forEach(r=>{
+        const active=r.id===currentRoomId,unread=hasUnread(r.id);
+        const item=document.createElement("button");item.type="button";item.className=`room-item ${active?"active":""}`;
+        item.innerHTML=`<div class="room-avatar" style="background:${r.color};">${r.emoji}</div><div class="room-info"><div class="room-title"></div><div class="room-sub">${r.sub}</div></div>${unread?'<span class="unread-dot"></span>':""}`;
+        item.querySelector(".room-title").textContent=r.title;item.onclick=()=>openRoom(r.id);
+        (r.group?groupRoomList:dmRoomList).appendChild(item);
+        const chip=document.createElement("button");chip.type="button";chip.className=`room-chip ${active?"active":""}`;
+        chip.innerHTML=`<span>${r.emoji}</span><span class="lbl"></span>${unread?'<span class="unread-dot"></span>':""}`;
+        chip.querySelector(".lbl").textContent=r.group?"Family":r.title;chip.onclick=()=>openRoom(r.id);mobileRoomBar.appendChild(chip);
+      });
+      const meta=getRoomMeta(currentRoomId);headerRoomAvatar.textContent=meta.emoji;headerRoomAvatar.style.background=meta.color;headerRoomTitle.textContent=meta.title;
+    }
+
+    function renderMessages(){
+      if(!currentProfileId)return;
+      const arr=Object.values(roomsMessages[currentRoomId]||{}).sort((a,b)=>(a.timestamp||0)-(b.timestamp||0));
+      messagesArea.innerHTML="";
+      if(!arr.length){const m=getRoomMeta(currentRoomId);messagesArea.innerHTML=`<div class="empty-state"><div style="font-size:46px;">${m.emoji}</div><div style="font-weight:700;">No messages yet in ${m.title}</div></div>`;return;}
+      arr.forEach(msg=>{
+        const mine=msg.senderId===currentProfileId,sp=getProfileById(msg.senderId);
+        const row=document.createElement("div");row.className=`msg-row ${mine?"mine":"theirs"}`;
+        row.innerHTML=`<div class="msg-avatar" style="background:${sp?sp.color:(msg.senderColor||"#4F46E5")};">${sp?sp.emoji:(msg.senderEmoji||"💬")}</div><div class="msg-bubble-wrap"><div class="msg-meta"></div><div class="msg-bubble"></div></div>`;
+        row.querySelector(".msg-meta").textContent=`${mine?"You":(sp?sp.name:(msg.senderName||"Friend"))} • ${formatTime(msg.timestamp)}`;
+        row.querySelector(".msg-bubble").textContent=msg.text||"";
+        messagesArea.appendChild(row);
+      });
+      messagesArea.scrollTop=messagesArea.scrollHeight;
+      lastReadMap[currentRoomId]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);
+    }
+
+    function renderBedtime(){
+      bedtimeBanner.classList.toggle("hidden",!bedtimeLocked);
+      msgInput.disabled=sendBtn.disabled=bedtimeLocked;
+      document.querySelectorAll(".quick-btn").forEach(b=>b.disabled=bedtimeLocked);
+      $("toggle-bedtime-btn").textContent=bedtimeLocked?"ON 🌙":"OFF";
+      $("toggle-bedtime-btn").className=bedtimeLocked?"btn btn-primary":"btn btn-soft";
+    }
+
+    function renderParentProfiles(){
+      const list=$("parent-profiles-list");list.innerHTML="";
+      profiles.forEach(p=>{
+        const row=document.createElement("div");row.className="profile-manage-item";
+        row.innerHTML=`<div style="display:flex;align-items:center;gap:8px;"><span style="width:30px;height:30px;border-radius:10px;background:${p.color};display:inline-flex;align-items:center;justify-content:center;">${p.emoji}</span><span style="font-weight:700;font-size:14px;"></span></div><div style="display:flex;gap:6px;">${p.pin?'<button type="button" class="btn btn-soft rst" style="padding:5px 9px;font-size:12px;">Reset PIN</button>':""}<button type="button" class="btn btn-danger rm" style="padding:5px 9px;font-size:12px;">Remove</button></div>`;
+        row.querySelector("span:nth-child(2)").textContent=p.name;
+        if(row.querySelector(".rst"))row.querySelector(".rst").onclick=()=>resetKidPin(p.id);
+        row.querySelector(".rm").onclick=()=>removeProfile(p.id);
+        list.appendChild(row);
+      });
+    }
+
+    function showApp(){loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderAll();}
+    function showLogin(){appScreen.classList.add("hidden");loginScreen.classList.remove("hidden");closeDrawer();renderAll();}
+    function openRoom(id){currentRoomId=id;lastReadMap[id]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);closeDrawer();renderRooms();renderMessages();}
+    function openDrawer(){sidebar.classList.add("open");drawerBackdrop.classList.remove("hidden");}
+    function closeDrawer(){sidebar.classList.remove("open");drawerBackdrop.classList.add("hidden");}
+
+    function pickProfile(p){
+      if(p.pin){pendingKidProfile=p;$("kid-pin-title").textContent=`${p.emoji} ${p.name}`;$("kid-pin-entry").value="";$("kid-pin-error").classList.add("hidden");kidPinModal.classList.remove("hidden");}
+      else signInAs(p.id);
+    }
+    function signInAs(id){currentProfileId=id;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();}
+
+    async function sendMessage(raw){
+      if(bedtimeLocked)return showToast("🌙 Bedtime Lock is ON!");
+      const text=(raw||"").trim();if(!text||!currentProfileId)return;
+      const me=getProfileById(currentProfileId);if(!me)return;
+      const msg={senderId:me.id,senderName:me.name,senderEmoji:me.emoji,senderColor:me.color,text,timestamp:Date.now()};
+      msgInput.value="";emojiTray.classList.add("hidden");
+      if(isFirebaseConfigured&&db){
+        const r=push(ref(db,`rooms/${currentRoomId}/messages`));msg.id=r.key;seenMessageIds.add(msg.id);await set(r,msg);
+        if(isWorkerConfigured())fetch(CLOUDFLARE_WORKER_PUSH_URL.trim(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"new_message",roomId:currentRoomId,senderId:msg.senderId,senderName:msg.senderName,senderEmoji:msg.senderEmoji,text:msg.text})}).catch(()=>{});
+      }else{
+        msg.id=`demo_${Date.now()}_${Math.random().toString(36).slice(2,6)}`;seenMessageIds.add(msg.id);
+        roomsMessages[currentRoomId]=roomsMessages[currentRoomId]||{};roomsMessages[currentRoomId][msg.id]=msg;
+        saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();
+      }
+    }
+
+    function openProfileModal(id){
+      editingProfileId=id;$("profile-modal-error").classList.add("hidden");
+      const p=id?getProfileById(id):null;
+      $("profile-modal-title").textContent=p?"Edit My Profile":"Create Profile";
+      $("profile-name-input").value=p?p.name:"";$("profile-pin-input").value=p?(p.pin||""):"";
+      selectedAvatar=p?p.emoji:AVATAR_CHOICES[0];selectedColor=p?p.color:COLOR_CHOICES[0];
+      updatePreview();profileModal.classList.remove("hidden");
+    }
+    function updatePreview(){
+      $("preview-avatar").textContent=selectedAvatar;$("preview-avatar").style.background=selectedColor;
+      $("preview-name").textContent=$("profile-name-input").value.trim()||"Your Name";
+      document.querySelectorAll(".avatar-choice").forEach(el=>el.classList.toggle("selected",el.dataset.emoji===selectedAvatar));
+      document.querySelectorAll(".color-swatch").forEach(el=>el.classList.toggle("selected",el.dataset.color===selectedColor));
+    }
+    async function saveProfile(){
+      const name=$("profile-name-input").value.trim(),pin=$("profile-pin-input").value.trim();
+      const err=$("profile-modal-error");
+      if(!name){err.textContent="Enter a name.";err.classList.remove("hidden");return;}
+      if(pin&&!/^\d{4}$/.test(pin)){err.textContent="PIN must be 4 digits.";err.classList.remove("hidden");return;}
+      const id=editingProfileId||slugId(name),data={id,name,emoji:selectedAvatar,color:selectedColor,pin};
+      if(isFirebaseConfigured&&db)await set(ref(db,`profiles/${id}`),data);
+      else{const i=profiles.findIndex(x=>x.id===id);if(i>=0)profiles[i]=data;else profiles.push(data);saveJSON(STORAGE_KEYS.demoProfiles,profiles);}
+      profileModal.classList.add("hidden");
+      if(!editingProfileId)signInAs(id);else renderAll();
+    }
+    async function resetKidPin(id){const p=getProfileById(id);if(!p)return;const u={...p,pin:""};if(isFirebaseConfigured&&db)await set(ref(db,`profiles/${id}`),u);else{profiles=profiles.map(x=>x.id===id?u:x);saveJSON(STORAGE_KEYS.demoProfiles,profiles);}renderAll();showToast("PIN cleared.");}
+    async function removeProfile(id){if(profiles.length<=1)return showToast("Keep at least one profile.");if(isFirebaseConfigured&&db)await remove(ref(db,`profiles/${id}`));else{profiles=profiles.filter(x=>x.id!==id);saveJSON(STORAGE_KEYS.demoProfiles,profiles);}if(currentProfileId===id){currentProfileId=null;localStorage.removeItem(STORAGE_KEYS.activeProfile);parentModal.classList.add("hidden");showLogin();}renderAll();}
+
+    $("open-drawer-btn").onclick=openDrawer;$("close-drawer-btn").onclick=closeDrawer;drawerBackdrop.onclick=closeDrawer;
+    notifToggleBtn.onclick=toggleNotifs;mePillBtn.onclick=()=>openProfileModal(currentProfileId);
+    $("switch-profile-btn").onclick=()=>bedtimeLocked?showToast("🌙 Bedtime Lock is ON."):showLogin();
+    $("emoji-toggle-btn").onclick=()=>emojiTray.classList.toggle("hidden");
+    $("message-form").onsubmit=e=>{e.preventDefault();sendMessage(msgInput.value);};
+    $("profile-name-input").oninput=updatePreview;$("save-profile-btn").onclick=saveProfile;
+    $("close-profile-modal").onclick=$("cancel-profile-btn").onclick=()=>profileModal.classList.add("hidden");
+    $("close-kid-pin-modal").onclick=()=>kidPinModal.classList.add("hidden");
+    $("confirm-kid-pin-btn").onclick=()=>{if(!pendingKidProfile)return;if($("kid-pin-entry").value.trim()===pendingKidProfile.pin){const id=pendingKidProfile.id;pendingKidProfile=null;kidPinModal.classList.add("hidden");signInAs(id);}else{$("kid-pin-error").textContent="Wrong PIN!";$("kid-pin-error").classList.remove("hidden");}};
+    const openParent=()=>{ $("parent-pin-entry").value="";$("parent-pin-error").classList.add("hidden");parentPinModal.classList.remove("hidden"); };
+    $("parent-btn").onclick=$("login-parent-btn").onclick=openParent;
+    $("close-parent-pin-modal").onclick=()=>parentPinModal.classList.add("hidden");
+    $("confirm-parent-pin-btn").onclick=()=>{if($("parent-pin-entry").value.trim()===getParentPin()){parentPinModal.classList.add("hidden");syncWorkerStatus();renderParentProfiles();parentModal.classList.remove("hidden");}else{$("parent-pin-error").textContent="Incorrect PIN.";$("parent-pin-error").classList.remove("hidden");}};
+    $("close-parent-modal").onclick=()=>parentModal.classList.add("hidden");
+    $("toggle-bedtime-btn").onclick=async()=>{const next=!bedtimeLocked;if(isFirebaseConfigured&&db)await set(ref(db,"settings/bedtimeLocked"),next);else{bedtimeLocked=next;saveJSON(STORAGE_KEYS.demoBedtime,next);renderBedtime();}};
+    $("save-parent-pin-btn").onclick=()=>{const v=$("new-parent-pin-input").value.trim();if(!/^\d{4}$/.test(v))return showToast("Enter 4 digits.");localStorage.setItem(STORAGE_KEYS.parentPin,v);$("new-parent-pin-input").value="";showToast("Parent PIN updated!");};
+    $("clear-room-btn").onclick=async()=>{if(isFirebaseConfigured&&db)await remove(ref(db,`rooms/${currentRoomId}/messages`));else{roomsMessages[currentRoomId]={};saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}showToast("Room cleared.");};
+    $("clear-all-btn").onclick=async()=>{if(isFirebaseConfigured&&db)await remove(ref(db,"rooms"));else{roomsMessages={};saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}showToast("All rooms cleared.");};
+    $("forget-device-btn").onclick=()=>{localStorage.removeItem(STORAGE_KEYS.activeProfile);currentProfileId=null;loginSavedBadge.classList.add("hidden");headerSavedTag.classList.add("hidden");parentModal.classList.add("hidden");showLogin();};
+
+    initApp();
+  </script>
+</body>
+</html>
