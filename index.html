@@ -155,6 +155,11 @@
     .msg-row.new-flash .msg-bubble { animation:msgFlash 1.6s ease; }
     @keyframes msgFlash { 0%{ box-shadow:0 0 0 3px rgba(79,70,229,.45);} 100%{ box-shadow:none;} }
 
+
+    .theme-modal-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    .theme-modal-btn { border:2px solid var(--border); background:var(--surface-soft); border-radius:16px; padding:12px; display:flex; align-items:center; gap:10px; cursor:pointer; font-size:14px; font-weight:700; text-align:left; }
+    .theme-modal-btn.selected { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
+    .theme-modal-swatch { width:26px; height:26px; border-radius:999px; flex-shrink:0; border:2px solid rgba(15,23,42,.15); }
     .theme-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
     .theme-btn { border:2px solid var(--border); background:var(--surface-soft); border-radius:14px; padding:10px; display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:700; text-align:left; }
     .theme-btn.selected { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
@@ -205,6 +210,7 @@
       </div>
       <div id="profiles-grid" class="profiles-grid"></div>
       <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button id="login-theme-btn" class="btn btn-soft" type="button">🎨 Themes</button>
         <button id="login-parent-btn" class="btn btn-soft" type="button">🛡️ Parent Controls</button>
       </div>
     </div>
@@ -234,6 +240,7 @@
         </div>
         <div class="header-actions">
           <button id="video-call-btn" class="icon-btn call-btn" type="button" title="Start video call">📹</button>
+          <button id="theme-btn" class="icon-btn" type="button" title="Choose your theme">🎨</button>
           <button id="notif-toggle-btn" class="icon-btn" type="button">🔕</button>
           <button id="me-pill-btn" class="me-pill" type="button">
             <span id="me-pill-avatar" class="me-pill-avatar" style="background:#4F46E5;">😀</span>
@@ -304,8 +311,7 @@
       <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Change Parent PIN</div><div style="display:flex;gap:8px;"><input id="new-parent-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" style="flex:1;height:40px;border:2px solid var(--border);border-radius:12px;padding:0 10px;" /><button id="save-parent-pin-btn" class="btn btn-primary" type="button">Save</button></div></div>
       <div class="control-box"><div class="control-title" style="margin-bottom:6px;">Manage Profiles</div><div id="parent-profiles-list"></div></div>
       <div class="control-box"><div class="control-title" style="margin-bottom:8px;">Chat History</div><div style="display:flex;gap:8px;"><button id="clear-room-btn" class="btn btn-warning" style="flex:1;" type="button">Clear This Room</button><button id="clear-all-btn" class="btn btn-danger" style="flex:1;" type="button">Clear ALL Rooms</button><button id="clear-media-btn" class="btn btn-soft" style="flex:1;" type="button">Clear Media</button></div></div>
-            <div class="control-box"><div class="control-title" style="margin-bottom:8px;">App Theme (10 Themes)</div><div id="theme-grid" class="theme-grid"></div></div>
-      <button id="forget-device-btn" class="btn btn-warning" style="width:100%;" type="button">Forget Device Login</button>
+            <button id="forget-device-btn" class="btn btn-warning" style="width:100%;" type="button">Forget Device Login</button>
     </div>
   </div>
     <div id="incoming-call-banner" class="incoming-call-banner hidden">
@@ -337,6 +343,14 @@
         <button id="call-retry-btn" class="call-ctrl-btn retry hidden" type="button" title="Retry call">↻ Retry</button>
         <button id="call-end-btn" class="call-ctrl-btn end" type="button" title="End call">📞</button>
       </div>
+    </div>
+  </div>
+
+  <div id="theme-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header"><h2>🎨 Choose Your Theme</h2><button id="close-theme-modal" class="icon-btn" type="button">✕</button></div>
+      <p id="theme-modal-sub" style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">Saved for your profile on this device.</p>
+      <div id="theme-modal-grid" class="theme-modal-grid"></div>
     </div>
   </div>
 
@@ -415,14 +429,25 @@
       { id:"midnight", name:"Midnight", color:"#6366F1" },
       { id:"space", name:"Space Cadet", color:"#38BDF8" }
     ];
-    const THEME_STORAGE_KEY = "kidchat_theme_v1";
-    let currentTheme = localStorage.getItem(THEME_STORAGE_KEY) || "indigo";
+    const THEME_MAP_KEY = "kidchat_user_themes_v1";
+    const THEME_FALLBACK_KEY = "kidchat_theme_v1";
+    let userThemeMap = loadJSON(THEME_MAP_KEY, {});
+    let currentTheme = localStorage.getItem(THEME_FALLBACK_KEY) || "indigo";
 
-    function applyTheme(themeId, notify=false){
+    function getThemeForProfile(profileId){
+      if(profileId && userThemeMap[profileId]) return userThemeMap[profileId];
+      return localStorage.getItem(THEME_FALLBACK_KEY) || "indigo";
+    }
+
+    function applyTheme(themeId, notify=false, persistForUser=true){
       const found = THEMES.find(t => t.id === themeId) || THEMES[0];
       currentTheme = found.id;
       document.body.setAttribute("data-theme", currentTheme);
-      try { localStorage.setItem(THEME_STORAGE_KEY, currentTheme); } catch {}
+      try { localStorage.setItem(THEME_FALLBACK_KEY, currentTheme); } catch {}
+      if(persistForUser && currentProfileId){
+        userThemeMap[currentProfileId] = currentTheme;
+        saveJSON(THEME_MAP_KEY, userThemeMap);
+      }
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if(metaTheme) metaTheme.setAttribute("content", found.color);
       renderThemeGrid();
@@ -430,17 +455,25 @@
     }
 
     function renderThemeGrid(){
-      const grid = $("theme-grid");
+      const grid = $("theme-modal-grid");
       if(!grid) return;
+      const sub = $("theme-modal-sub");
+      const me = getProfileById(currentProfileId);
+      if(sub) sub.textContent = me ? `Saved for ${me.name} on this device.` : "Saved on this device.";
       grid.innerHTML = "";
       THEMES.forEach(t => {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = `theme-btn ${currentTheme === t.id ? "selected" : ""}`;
-        b.innerHTML = `<span class="theme-swatch" style="background:${t.color};"></span><span>${t.name}</span>`;
-        b.onclick = () => applyTheme(t.id, true);
+        b.className = `theme-modal-btn ${currentTheme === t.id ? "selected" : ""}`;
+        b.innerHTML = `<span class="theme-modal-swatch" style="background:${t.color};"></span><span>${t.name}</span>`;
+        b.onclick = () => applyTheme(t.id, true, true);
         grid.appendChild(b);
       });
+    }
+
+    function openThemeModal(){
+      renderThemeGrid();
+      $("theme-modal").classList.remove("hidden");
     }
 
     async function initApp(){
@@ -589,7 +622,7 @@
       const saved=localStorage.getItem(STORAGE_KEYS.activeProfile);
       const ok=Boolean(saved&&getProfileById(saved));
       loginSavedBadge.classList.toggle("hidden",!ok); headerSavedTag.classList.toggle("hidden",!ok);
-      if(!currentProfileId&&ok){currentProfileId=saved;showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();}
+      if(!currentProfileId&&ok){currentProfileId=saved;applyTheme(getThemeForProfile(saved),false,false);showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();}
     }
 
     function syncNotifUI(){ const ok="Notification"in window&&Notification.permission==="granted"&&pushEnabled; notifToggleBtn.textContent=ok?"🔔":"🔕"; notifToggleBtn.classList.toggle("notif-on",ok); }
@@ -703,7 +736,7 @@
       if(p.pin){pendingKidProfile=p;$("kid-pin-title").textContent=`${p.emoji} ${p.name}`;$("kid-pin-entry").value="";$("kid-pin-error").classList.add("hidden");kidPinModal.classList.remove("hidden");}
       else signInAs(p.id);
     }
-    function signInAs(id){currentProfileId=id;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();}
+    function signInAs(id){currentProfileId=id;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");applyTheme(getThemeForProfile(id),false,false);showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();}
 
     function formatBytes(bytes){
       if(!bytes||bytes<=0)return "";
@@ -848,6 +881,10 @@
     async function resetKidPin(id){const p=getProfileById(id);if(!p)return;const u={...p,pin:""};if(isFirebaseConfigured&&db)await set(ref(db,`profiles/${id}`),u);else{profiles=profiles.map(x=>x.id===id?u:x);saveJSON(STORAGE_KEYS.demoProfiles,profiles);}renderAll();showToast("PIN cleared.");}
     async function removeProfile(id){if(profiles.length<=1)return showToast("Keep at least one profile.");if(isFirebaseConfigured&&db)await remove(ref(db,`profiles/${id}`));else{profiles=profiles.filter(x=>x.id!==id);saveJSON(STORAGE_KEYS.demoProfiles,profiles);}if(currentProfileId===id){currentProfileId=null;localStorage.removeItem(STORAGE_KEYS.activeProfile);parentModal.classList.add("hidden");showLogin();}renderAll();}
 
+    $("theme-btn").onclick=openThemeModal;
+    $("login-theme-btn").onclick=openThemeModal;
+    $("close-theme-modal").onclick=()=>$("theme-modal").classList.add("hidden");
+    $("theme-modal").onclick=(e)=>{if(e.target===$("theme-modal"))$("theme-modal").classList.add("hidden");};
     $("open-drawer-btn").onclick=openDrawer;$("close-drawer-btn").onclick=closeDrawer;drawerBackdrop.onclick=closeDrawer;
     notifToggleBtn.onclick=toggleNotifs;mePillBtn.onclick=()=>openProfileModal(currentProfileId);
     $("switch-profile-btn").onclick=()=>bedtimeLocked?showToast("🌙 Bedtime Lock is ON."):showLogin();
