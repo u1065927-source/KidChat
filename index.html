@@ -283,6 +283,9 @@
 
     async function initApp(){
       setupControls(); syncNotifUI(); syncWorkerStatus();
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./firebase-messaging-sw.js").catch(() => {});
+      }
       isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY" && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("YOUR_PROJECT"));
       if(isFirebaseConfigured){
         try{
