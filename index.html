@@ -146,6 +146,12 @@
     .call-ctrl-btn { width:54px; height:54px; border-radius:999px; border:none; background:rgba(255,255,255,.18); color:#fff; font-size:22px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; backdrop-filter:blur(6px); }
     .call-ctrl-btn.off { background:#F59E0B; color:#0F172A; }
     .call-ctrl-btn.end { background:#EF4444; width:62px; height:54px; border-radius:20px; }
+
+    .live-dot { width:8px; height:8px; border-radius:999px; background:#10B981; display:inline-block; box-shadow:0 0 0 0 rgba(16,185,129,.7); animation:livePulse 2s infinite; }
+    .live-dot.offline { background:#F59E0B; animation:none; box-shadow:none; }
+    @keyframes livePulse { 0%{ box-shadow:0 0 0 0 rgba(16,185,129,.7);} 70%{ box-shadow:0 0 0 7px rgba(16,185,129,0);} 100%{ box-shadow:0 0 0 0 rgba(16,185,129,0);} }
+    .msg-row.new-flash .msg-bubble { animation:msgFlash 1.6s ease; }
+    @keyframes msgFlash { 0%{ box-shadow:0 0 0 3px rgba(79,70,229,.45);} 100%{ box-shadow:none;} }
     .mobile-only { display:none; }
     @media (max-width:768px) {
       .mobile-only { display:inline-flex; }
@@ -193,7 +199,7 @@
           <div id="header-room-avatar" class="room-avatar" style="background:#4F46E5;">🏠</div>
           <div style="min-width:0;">
             <div id="header-room-title" class="header-room-title">Family &amp; Friends</div>
-            <div class="header-room-sub"><span id="app-mode-label">Demo Mode</span><span id="header-saved-tag" class="hidden">• Saved</span></div>
+            <div class="header-room-sub"><span id="live-dot" class="live-dot offline"></span><span id="app-mode-label">Demo Mode</span><span id="header-saved-tag" class="hidden">• Saved</span></div>
           </div>
         </div>
         <div class="header-actions">
@@ -388,10 +394,103 @@
       markSeen(); hasInitialRoomLoad=true; restoreLogin(); renderAll();
     }
 
+    let unreadTotalCount = 0;
+    let recentlyFlashedIds = new Set();
+
+    function playChime(){
+      try{
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if(!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(740, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(980, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.22);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.23);
+        setTimeout(()=>ctx.close().catch(()=>{}), 300);
+      }catch{}
+    }
+
+    function updateTitleBadge(){
+      document.title = unreadTotalCount > 0 ? `(${unreadTotalCount}) KidChat` : "KidChat";
+    }
+
     function attachFirebase(){
-      onValue(ref(db,"profiles"),s=>{const v=s.val();profiles=v?Object.values(v):DEFAULT_PROFILES.map(p=>({...p}));if(!v)DEFAULT_PROFILES.forEach(p=>set(ref(db,`profiles/${p.id}`),p));restoreLogin();renderAll();});
-      onValue(ref(db,"rooms"),s=>{const v=s.val()||{};const next={};for(const[k,d]of Object.entries(v))next[k]=(d&&d.messages)||{};if(!hasInitialRoomLoad){roomsMessages=next;markSeen();hasInitialRoomLoad=true;}else{notifyNew(next);roomsMessages=next;}renderRooms();renderMessages();});
-      onValue(ref(db,"settings/bedtimeLocked"),s=>{bedtimeLocked=Boolean(s.val());renderBedtime();});
+      const dot = $("live-dot");
+      if(dot) dot.classList.remove("offline");
+
+      onValue(ref(db,".info/connected"),(s)=>{
+        const online = Boolean(s.val());
+        if(dot) dot.classList.toggle("offline", !online);
+        if(appModeLabel) appModeLabel.textContent = online ? "Live • Synced" : "Reconnecting...";
+      });
+
+      onValue(ref(db,"profiles"),s=>{
+        const v=s.val();
+        profiles=v?Object.values(v):DEFAULT_PROFILES.map(p=>({...p}));
+        if(!v)DEFAULT_PROFILES.forEach(p=>set(ref(db,`profiles/${p.id}`),p));
+        restoreLogin();
+        renderAll();
+      });
+
+      onValue(ref(db,"rooms"),s=>{
+        const v=s.val()||{};
+        const next={};
+        for(const[k,d]of Object.entries(v)) next[k]=(d&&d.messages)||{};
+        if(!hasInitialRoomLoad){
+          roomsMessages=next;
+          markSeen();
+          hasInitialRoomLoad=true;
+        }else{
+          notifyNew(next);
+          roomsMessages=next;
+        }
+        renderRooms();
+        renderMessages();
+      });
+
+      onValue(ref(db,"settings/bedtimeLocked"),s=>{
+        bedtimeLocked=Boolean(s.val());
+        renderBedtime();
+      });
+
+      // Re-sync UI & clear title unread badge when user returns to tab/PWA
+      const onWake = () => {
+        if(document.visibilityState === "visible"){
+          unreadTotalCount = 0;
+          updateTitleBadge();
+          if(currentProfileId){
+            lastReadMap[currentRoomId] = Date.now();
+            saveJSON(STORAGE_KEYS.lastRead, lastReadMap);
+            renderRooms();
+            renderMessages();
+          }
+        }
+      };
+      document.addEventListener("visibilitychange", onWake);
+      window.addEventListener("focus", onWake);
+
+      // Lightweight heartbeat every 20s to ensure scroll/unread state stays fresh if PWA resumed
+      clearInterval(attachFirebase._hb);
+      attachFirebase._hb = setInterval(()=>{
+        if(document.visibilityState === "visible" && currentProfileId && isFirebaseConfigured && db){
+          get(ref(db, `rooms/${currentRoomId}/messages`)).then(snap=>{
+            const m = snap.val() || {};
+            const prevKeys = Object.keys(roomsMessages[currentRoomId] || {});
+            const nextKeys = Object.keys(m);
+            if(nextKeys.length !== prevKeys.length){
+              roomsMessages[currentRoomId] = m;
+              renderRooms();
+              renderMessages();
+            }
+          }).catch(()=>{});
+        }
+      }, 20000);
+
       attachCallListener();
     }
 
@@ -488,7 +587,8 @@
       if(!arr.length){const m=getRoomMeta(currentRoomId);messagesArea.innerHTML=`<div class="empty-state"><div style="font-size:46px;">${m.emoji}</div><div style="font-weight:700;">No messages yet in ${m.title}</div></div>`;return;}
       arr.forEach(msg=>{
         const mine=msg.senderId===currentProfileId,sp=getProfileById(msg.senderId);
-        const row=document.createElement("div");row.className=`msg-row ${mine?"mine":"theirs"}`;
+        const isFlash=!mine&&recentlyFlashedIds.has(msg.id);
+        const row=document.createElement("div");row.className=`msg-row ${mine?"mine":"theirs"}${isFlash?" new-flash":""}`;
         row.innerHTML=`<div class="msg-avatar" style="background:${sp?sp.color:(msg.senderColor||"#4F46E5")};">${sp?sp.emoji:(msg.senderEmoji||"💬")}</div><div class="msg-bubble-wrap"><div class="msg-meta"></div><div class="msg-bubble"></div></div>`;
         row.querySelector(".msg-meta").textContent=`${mine?"You":(sp?sp.name:(msg.senderName||"Friend"))} • ${formatTime(msg.timestamp)}`;
         const bubble=row.querySelector(".msg-bubble");
@@ -522,7 +622,7 @@
 
     function showApp(){loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderAll();}
     function showLogin(){appScreen.classList.add("hidden");loginScreen.classList.remove("hidden");closeDrawer();renderAll();}
-    function openRoom(id){currentRoomId=id;lastReadMap[id]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);closeDrawer();renderRooms();renderMessages();}
+    function openRoom(id){currentRoomId=id;unreadTotalCount=0;updateTitleBadge();lastReadMap[id]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);closeDrawer();renderRooms();renderMessages();}
     function openDrawer(){sidebar.classList.add("open");drawerBackdrop.classList.remove("hidden");}
     function closeDrawer(){sidebar.classList.remove("open");drawerBackdrop.classList.add("hidden");}
 
@@ -709,7 +809,7 @@
     $("forget-device-btn").onclick=()=>{localStorage.removeItem(STORAGE_KEYS.activeProfile);currentProfileId=null;loginSavedBadge.classList.add("hidden");headerSavedTag.classList.add("hidden");parentModal.classList.add("hidden");showLogin();};
 
 
-    // --- WebRTC Live Video Calling (Firebase Realtime Database signaling) ---
+    // --- WebRTC Live Video Calling v5.1 (ICE buffering + live diagnostics) ---
     const ICE_SERVERS = {
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
@@ -720,10 +820,24 @@
     let activeCallRoomId = null, incomingCallData = null, pendingCallUnsub = null;
     let isCaller = false, micEnabled = true, camEnabled = true, facingMode = "user";
     const appliedIceIds = new Set();
+    let pendingIceQueue = [];
 
     function setCallStatus(text){
       const el = $("call-status-pill");
       if(el) el.textContent = text;
+    }
+
+    async function flushIceQueue(){
+      if(!pc || !pc.remoteDescription) return;
+      const queued = pendingIceQueue;
+      pendingIceQueue = [];
+      for(const cand of queued){
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        } catch(err) {
+          console.warn("ICE add failed:", err);
+        }
+      }
     }
 
     function attachCallListener(){
@@ -732,14 +846,12 @@
         const allCalls = snap.val() || {};
         if(!currentProfileId) return;
 
-        // Check if active call was hung up remotely
         if(activeCallRoomId && !allCalls[activeCallRoomId]){
           cleanupCallUI(false);
           showToast("Call ended.");
           return;
         }
 
-        // Look for an incoming ringing offer addressed to this user (DM or Family)
         let foundIncoming = null;
         for(const [roomId, call] of Object.entries(allCalls)){
           if(!call || call.status !== "ringing" || !call.offer) continue;
@@ -779,39 +891,59 @@
       remoteStream = new MediaStream();
       $("remote-video").srcObject = remoteStream;
       appliedIceIds.clear();
+      pendingIceQueue = [];
 
       localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
 
       pc.ontrack = (e) => {
-        e.streams[0].getTracks().forEach(track => remoteStream.addTrack(track));
-        setCallStatus("Connected");
+        if(e.streams && e.streams[0]){
+          e.streams[0].getTracks().forEach(track => {
+            if(!remoteStream.getTracks().some(t => t.id === track.id)) remoteStream.addTrack(track);
+          });
+        } else if(e.track) {
+          if(!remoteStream.getTracks().some(t => t.id === e.track.id)) remoteStream.addTrack(e.track);
+        }
+        const rv = $("remote-video");
+        if(rv.srcObject !== remoteStream) rv.srcObject = remoteStream;
+        rv.play().catch(()=>{});
+        setCallStatus(`Connected (${remoteStream.getTracks().length} tracks)`);
       };
 
       pc.onicecandidate = (e) => {
         if(!e.candidate || !db) return;
         const side = isCaller ? "callerCandidates" : "calleeCandidates";
-        push(ref(db, `calls/${roomId}/${side}`), e.candidate.toJSON()).catch(()=>{});
+        push(ref(db, `calls/${roomId}/${side}`), e.candidate.toJSON()).catch(err => console.warn("ICE push error:", err));
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        if(!pc) return;
+        const st = pc.iceConnectionState;
+        if(st === "connected" || st === "completed") setCallStatus("Connected");
+        else if(st === "checking") setCallStatus("ICE: checking...");
+        else if(st === "failed") setCallStatus("ICE failed (network/firewall)");
+        else if(st === "disconnected") setCallStatus("Disconnected");
       };
 
       pc.onconnectionstatechange = () => {
         if(!pc) return;
         if(pc.connectionState === "connected") setCallStatus("Connected");
-        else if(pc.connectionState === "connecting") setCallStatus("Connecting...");
-        else if(pc.connectionState === "failed" || pc.connectionState === "disconnected"){
-          setCallStatus("Connection lost");
-        }
+        else if(pc.connectionState === "failed") setCallStatus("Connection failed");
       };
     }
 
     function listenForRemoteCandidates(roomId){
       const side = isCaller ? "calleeCandidates" : "callerCandidates";
-      const unsub = onValue(ref(db, `calls/${roomId}/${side}`), (snap) => {
+      const unsub = onValue(ref(db, `calls/${roomId}/${side}`), async (snap) => {
         const cands = snap.val() || {};
         for(const [id, cand] of Object.entries(cands)){
           if(appliedIceIds.has(id)) continue;
           appliedIceIds.add(id);
-          if(pc && cand){
-            pc.addIceCandidate(new RTCIceCandidate(cand)).catch(()=>{});
+          if(!cand) continue;
+          if(pc && pc.remoteDescription){
+            try { await pc.addIceCandidate(new RTCIceCandidate(cand)); }
+            catch(err) { console.warn("ICE add failed:", err); }
+          } else {
+            pendingIceQueue.push(cand);
           }
         }
       });
@@ -858,6 +990,7 @@
           if(data.answer && pc && !pc.currentRemoteDescription){
             setCallStatus("Joining...");
             await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+            await flushIceQueue();
           }
         });
         const unsubCands = listenForRemoteCandidates(currentRoomId);
@@ -891,6 +1024,8 @@
 
         createPeerConnection(data.roomId);
         await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+        await flushIceQueue();
+
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
 
@@ -918,6 +1053,7 @@
     function cleanupCallUI(removeRemote){
       const roomToRemove = activeCallRoomId;
       activeCallRoomId = null;
+      pendingIceQueue = [];
       if(pendingCallUnsub){ try { pendingCallUnsub(); } catch {} pendingCallUnsub = null; }
       if(pc){ try { pc.close(); } catch {} pc = null; }
       if(localStream){ localStream.getTracks().forEach(t => t.stop()); localStream = null; }
