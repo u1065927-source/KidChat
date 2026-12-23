@@ -83,7 +83,7 @@
     .emoji-tray { display:flex; flex-wrap:wrap; gap:6px; padding:8px; margin-bottom:8px; background:var(--surface-soft); border:1px solid var(--border); border-radius:16px; }
     .emoji-pick { width:38px; height:38px; border:none; background:#fff; border-radius:10px; font-size:21px; cursor:pointer; }
     .input-row { display:flex; align-items:center; gap:8px; }
-    #msg-input { flex:1; height:46px; border:2px solid var(--border); border-radius:16px; padding:0 14px; font-size:15px; outline:none; background:var(--surface-soft); }
+    #msg-input { flex:1; min-width:0; height:clamp(40px, 6vh, 46px); border:2px solid var(--border); border-radius:16px; padding:0 clamp(10px, 3vw, 14px); font-size:clamp(14px, 3.8vw, 15px); outline:none; background:var(--surface-soft); }
     .btn { border:none; border-radius:14px; padding:10px 16px; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
     .btn-primary { background:var(--primary); color:#fff; }
     .btn-soft { background:var(--surface-soft); color:var(--text); border:1px solid var(--border); }
@@ -178,24 +178,58 @@
     body[data-theme="midnight"] .modal-card, body[data-theme="space"] .modal-card { background:var(--surface); color:var(--text); }
     body[data-theme="midnight"] .field input, body[data-theme="space"] .field input { background:var(--surface-soft); color:var(--text); }
     .mobile-only { display:none; }
+    @media (max-width:900px) {
+      .sidebar { width:clamp(220px, 32vw, 270px); }
+    }
     @media (max-width:768px) {
       .mobile-only { display:inline-flex; }
       .mobile-room-bar { display:flex; }
-      .sidebar { position:fixed; top:0; bottom:0; left:0; transform:translateX(-100%); transition:transform .22s ease; }
+      .sidebar { position:fixed; top:0; bottom:0; left:0; width:min(82vw, 290px); transform:translateX(-100%); transition:transform .22s ease; }
       .sidebar.open { transform:translateX(0); }
       .msg-row { max-width:90%; }
-      .chat-header { padding:8px 10px; gap:6px; }
-      .header-left { gap:8px; flex:1; }
-      .header-left .room-avatar { width:34px; height:34px; font-size:18px; border-radius:10px; }
-      .header-room-title { font-size:15px; line-height:1.2; }
-      .header-room-sub { font-size:11px; gap:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .chat-header { padding:clamp(6px, 1.6vw, 10px) clamp(6px, 2vw, 12px); gap:clamp(3px, 1vw, 6px); flex-wrap:nowrap; }
+      .header-left { gap:clamp(4px, 1.2vw, 8px); flex:1 1 auto; min-width:0; }
+      .header-left .room-avatar { width:clamp(28px, 7.2vw, 34px); height:clamp(28px, 7.2vw, 34px); font-size:clamp(14px, 3.8vw, 18px); border-radius:9px; flex-shrink:0; }
+      .header-room-title { font-size:clamp(13px, 3.8vw, 16px); line-height:1.15; }
+      .header-room-sub { font-size:clamp(10px, 2.7vw, 11px); gap:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       #header-saved-tag { display:none; }
-      .header-actions { gap:4px; flex-shrink:0; }
-      .header-actions .icon-btn, #open-drawer-btn { width:32px; height:32px; font-size:15px; border-radius:10px; }
-      .me-pill { width:32px; height:32px; padding:0; justify-content:center; border-radius:10px; }
-      .me-pill-avatar { width:26px; height:26px; font-size:14px; }
+      .header-actions { gap:clamp(2px, 0.8vw, 5px); flex-shrink:0; }
+      .header-actions .icon-btn, #open-drawer-btn, #back-to-starter-btn { width:clamp(28px, 7.4vw, 34px); height:clamp(28px, 7.4vw, 34px); font-size:clamp(13px, 3.5vw, 16px); border-radius:9px; flex-shrink:0; }
+      #theme-btn { display:none; }
+      .me-pill { width:clamp(28px, 7.4vw, 34px); height:clamp(28px, 7.4vw, 34px); padding:0; justify-content:center; border-radius:9px; flex-shrink:0; }
+      .me-pill-avatar { width:clamp(22px, 5.8vw, 26px); height:clamp(22px, 5.8vw, 26px); font-size:clamp(12px, 3.2vw, 14px); }
       .me-pill span.name { display:none; }
+      .starter-card, .login-card { padding:clamp(18px, 5vw, 28px) clamp(14px, 4vw, 24px); border-radius:24px; }
+      .starter-brand h1 { font-size:clamp(19px, 5.5vw, 24px); }
+      .modal-card { padding:clamp(16px, 4.5vw, 22px); border-radius:20px; }
     }
+    @media (max-width:400px) {
+      .header-room-sub { display:none; }
+      #parent-btn { display:none; }
+      .chat-header { padding:6px; gap:2px; }
+      .header-actions { gap:2px; }
+    }
+    @media (min-width:1200px) {
+      .msg-row { max-width:72%; }
+      .starter-card, .login-card { max-width:640px; }
+    }
+
+    #starter-screen { height:100%; overflow-y:auto; display:flex; align-items:center; justify-content:center; padding:20px; background:radial-gradient(circle at top left,#C7D2FE 0%,#EEF2FF 45%,#F8FAFC 100%); }
+    .starter-card { width:100%; max-width:560px; background:var(--surface); border-radius:28px; padding:26px 22px; box-shadow:var(--shadow); text-align:left; }
+    .starter-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+    .starter-brand { display:flex; align-items:center; gap:12px; min-width:0; }
+    .starter-brand h1 { font-size:24px; font-weight:800; line-height:1.15; }
+    .starter-brand p { font-size:13px; color:var(--text-muted); }
+    .starter-section-label { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin:16px 0 8px; display:flex; align-items:center; justify-content:space-between; }
+    .starter-grid { display:flex; flex-direction:column; gap:10px; }
+    .starter-tile { width:100%; border:2px solid var(--border); background:var(--surface-soft); border-radius:18px; padding:12px 14px; display:flex; align-items:center; gap:12px; cursor:pointer; text-align:left; transition:transform .12s ease, border-color .12s ease; }
+    .starter-tile:hover { border-color:var(--primary); transform:translateY(-1px); }
+    .starter-tile-avatar { width:46px; height:46px; border-radius:15px; display:flex; align-items:center; justify-content:center; font-size:24px; color:#fff; flex-shrink:0; }
+    .starter-tile-info { min-width:0; flex:1; }
+    .starter-tile-title { font-size:16px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .starter-tile-sub { font-size:13px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+    .starter-tile-badge { background:#F43F5E; color:#fff; font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; flex-shrink:0; }
+    body[data-theme="midnight"] #starter-screen, body[data-theme="space"] #starter-screen { background:var(--bg); }
   </style>
 </head>
 <body>
@@ -213,6 +247,32 @@
         <button id="login-theme-btn" class="btn btn-soft" type="button">🎨 Themes</button>
         <button id="login-parent-btn" class="btn btn-soft" type="button">🛡️ Parent Controls</button>
       </div>
+    </div>
+  </section>
+
+  <section id="starter-screen" class="hidden">
+    <div class="starter-card">
+      <div class="starter-header">
+        <div class="starter-brand">
+          <div class="mini-logo" style="width:46px;height:46px;border-radius:15px;font-size:22px;">💬</div>
+          <div style="min-width:0;">
+            <h1 id="starter-greeting">Choose a Chat</h1>
+            <p id="starter-subtitle">Pick who you want to message</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button id="starter-theme-btn" class="icon-btn" type="button" title="Themes">🎨</button>
+          <button id="starter-notif-btn" class="icon-btn" type="button" title="Notifications">🔕</button>
+          <button id="starter-switch-btn" class="icon-btn" type="button" title="Switch profile">🔄</button>
+        </div>
+      </div>
+      <div class="starter-section-label"><span>Group Room</span></div>
+      <div id="starter-group-list" class="starter-grid"></div>
+      <div class="starter-section-label">
+        <span>My Contacts</span>
+        <button id="starter-contacts-btn" type="button" style="border:1px solid var(--border);background:var(--surface-soft);color:var(--primary);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;">+ Contacts</button>
+      </div>
+      <div id="starter-dm-list" class="starter-grid"></div>
     </div>
   </section>
 
@@ -234,7 +294,7 @@
     <main class="chat-main">
       <header class="chat-header">
         <div class="header-left">
-          <button id="open-drawer-btn" class="icon-btn mobile-only" type="button">☰</button>
+          <button id="back-to-starter-btn" class="icon-btn" type="button" title="All chats">←</button><button id="open-drawer-btn" class="icon-btn mobile-only" type="button">☰</button>
           <div id="header-room-avatar" class="room-avatar" style="background:#4F46E5;">🏠</div>
           <div style="min-width:0;">
             <div id="header-room-title" class="header-room-title">Family &amp; Friends</div>
@@ -420,7 +480,7 @@
     const seenMessageIds = new Set();
 
     const $=id=>document.getElementById(id);
-    const loginScreen=$("login-screen"), appScreen=$("app-screen"), loginModeBadge=$("login-mode-badge"), loginSavedBadge=$("login-saved-badge"), profilesGrid=$("profiles-grid");
+    const loginScreen=$("login-screen"), starterScreen=$("starter-screen"), appScreen=$("app-screen"), loginModeBadge=$("login-mode-badge"), loginSavedBadge=$("login-saved-badge"), profilesGrid=$("profiles-grid");
     const sidebar=$("sidebar"), drawerBackdrop=$("drawer-backdrop"), groupRoomList=$("group-room-list"), dmRoomList=$("dm-room-list"), mobileRoomBar=$("mobile-room-bar");
     const headerRoomAvatar=$("header-room-avatar"), headerRoomTitle=$("header-room-title"), appModeLabel=$("app-mode-label"), headerSavedTag=$("header-saved-tag");
     const notifToggleBtn=$("notif-toggle-btn"), mePillBtn=$("me-pill-btn"), mePillAvatar=$("me-pill-avatar"), mePillName=$("me-pill-name");
@@ -609,6 +669,7 @@
         }
         renderRooms();
         renderMessages();
+        if(starterScreen && !starterScreen.classList.contains("hidden")) renderStarter();
       });
 
       onValue(ref(db,"settings/bedtimeLocked"),s=>{
@@ -674,10 +735,17 @@
       const saved=localStorage.getItem(STORAGE_KEYS.activeProfile);
       const ok=Boolean(saved&&getProfileById(saved));
       loginSavedBadge.classList.toggle("hidden",!ok); headerSavedTag.classList.toggle("hidden",!ok);
-      if(!currentProfileId&&ok){currentProfileId=saved;applyTheme(getThemeForProfile(saved),false,false);showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();const qRoom=new URLSearchParams(location.search).get("callRoom");if(qRoom)openRoom(qRoom);}
+      if(!currentProfileId&&ok){
+        currentProfileId=saved;
+        applyTheme(getThemeForProfile(saved),false,false);
+        if(pushEnabled&&isFirebaseConfigured)registerPush();
+        const qRoom=new URLSearchParams(location.search).get("callRoom");
+        if(qRoom){ currentRoomId=qRoom; showApp(); openRoom(qRoom); }
+        else { showStarter(); }
+      }
     }
 
-    function syncNotifUI(){ const ok="Notification"in window&&Notification.permission==="granted"&&pushEnabled; notifToggleBtn.textContent=ok?"🔔":"🔕"; notifToggleBtn.classList.toggle("notif-on",ok); }
+    function syncNotifUI(){ const ok="Notification"in window&&Notification.permission==="granted"&&pushEnabled; notifToggleBtn.textContent=ok?"🔔":"🔕"; notifToggleBtn.classList.toggle("notif-on",ok); const sn=$("starter-notif-btn"); if(sn){ sn.textContent=ok?"🔔":"🔕"; sn.classList.toggle("notif-on",ok); } }
     function syncWorkerStatus(){
       const el=$("worker-push-status"); if(!el)return;
       const perm="Notification"in window?Notification.permission:"unsupported";
@@ -789,9 +857,54 @@
       });
     }
 
-    function showApp(){loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderAll();}
-    function showLogin(){appScreen.classList.add("hidden");loginScreen.classList.remove("hidden");closeDrawer();renderAll();}
-    function openRoom(id){currentRoomId=id;unreadTotalCount=0;updateTitleBadge();lastReadMap[id]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);closeDrawer();renderRooms();renderMessages();}
+    function getLastMessageText(roomId){
+      const arr=Object.values(roomsMessages[roomId]||{}).sort((a,b)=>(a.timestamp||0)-(b.timestamp||0));
+      if(!arr.length) return "No messages yet";
+      const last=arr[arr.length-1];
+      if(last.text) return `${last.senderId===currentProfileId?"You: ":""}${last.text}`;
+      if(last.mediaKind==="image") return "📷 Photo";
+      if(last.mediaKind==="video") return "🎬 Video";
+      return "📎 Attachment";
+    }
+    function renderStarter(){
+      if(!currentProfileId) return;
+      const me=getProfileById(currentProfileId);
+      if(me){
+        $("starter-greeting").textContent=`Hi ${me.name}! ${me.emoji}`;
+        $("starter-subtitle").textContent="Choose a chat to open";
+      }
+      const sn=$("starter-notif-btn");
+      if(sn){ const ok="Notification"in window&&Notification.permission==="granted"&&pushEnabled; sn.textContent=ok?"🔔":"🔕"; sn.classList.toggle("notif-on",ok); }
+      const gList=$("starter-group-list"), dList=$("starter-dm-list");
+      if(!gList||!dList) return;
+      gList.innerHTML=""; dList.innerHTML="";
+      const makeTile=(r)=>{
+        const unread=hasUnread(r.id);
+        const btn=document.createElement("button");
+        btn.type="button"; btn.className="starter-tile";
+        btn.innerHTML=`<div class="starter-tile-avatar" style="background:${r.color};">${r.emoji}</div><div class="starter-tile-info"><div class="starter-tile-title"></div><div class="starter-tile-sub"></div></div>${unread?'<span class="starter-tile-badge">New</span>':""}`;
+        btn.querySelector(".starter-tile-title").textContent=r.title;
+        btn.querySelector(".starter-tile-sub").textContent=getLastMessageText(r.id);
+        btn.onclick=()=>openRoom(r.id);
+        return btn;
+      };
+      gList.appendChild(makeTile({id:FAMILY_ROOM_ID,title:"Family & Friends",emoji:"🏠",color:"#4F46E5"}));
+      const myContacts=getMyContacts(me);
+      myContacts.forEach(cid=>{
+        const p=getProfileById(cid);
+        if(p && p.id!==currentProfileId) dList.appendChild(makeTile({id:getDmRoomId(currentProfileId,p.id),title:p.name,emoji:p.emoji,color:p.color}));
+      });
+      if(!dList.children.length){
+        const empty=document.createElement("div");
+        empty.style.cssText="padding:14px;border-radius:16px;border:2px dashed var(--border);text-align:center;font-size:13px;color:var(--text-muted);";
+        empty.textContent="No contacts added yet. Tap + Contacts to add someone with their code.";
+        dList.appendChild(empty);
+      }
+    }
+    function showStarter(){loginScreen.classList.add("hidden");appScreen.classList.add("hidden");starterScreen.classList.remove("hidden");closeDrawer();renderAll();renderStarter();}
+    function showApp(){loginScreen.classList.add("hidden");starterScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderAll();}
+    function showLogin(){appScreen.classList.add("hidden");starterScreen.classList.add("hidden");loginScreen.classList.remove("hidden");closeDrawer();renderAll();}
+    function openRoom(id){currentRoomId=id;unreadTotalCount=0;updateTitleBadge();lastReadMap[id]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);closeDrawer();starterScreen.classList.add("hidden");loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderRooms();renderMessages();}
     function openDrawer(){sidebar.classList.add("open");drawerBackdrop.classList.remove("hidden");}
     function closeDrawer(){sidebar.classList.remove("open");drawerBackdrop.classList.add("hidden");}
 
@@ -799,7 +912,7 @@
       if(p.pin){pendingKidProfile=p;$("kid-pin-title").textContent=`${p.emoji} ${p.name}`;$("kid-pin-entry").value="";$("kid-pin-error").classList.add("hidden");kidPinModal.classList.remove("hidden");}
       else signInAs(p.id);
     }
-    function signInAs(id){currentProfileId=id;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");applyTheme(getThemeForProfile(id),false,false);showApp();if(pushEnabled&&isFirebaseConfigured)registerPush();}
+    function signInAs(id){currentProfileId=id;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");applyTheme(getThemeForProfile(id),false,false);showStarter();if(pushEnabled&&isFirebaseConfigured)registerPush();}
 
     function formatBytes(bytes){
       if(!bytes||bytes<=0)return "";
@@ -1430,6 +1543,13 @@
       if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(val).then(()=>showToast("Invite code copied!")).catch(()=>showToast("Copy failed — select manually."));
       else showToast("Select the code and copy.");
     };
+
+    // --- Starter Page Buttons ---
+    $("back-to-starter-btn").onclick = showStarter;
+    $("starter-theme-btn").onclick = openThemeModal;
+    $("starter-notif-btn").onclick = toggleNotifs;
+    $("starter-switch-btn").onclick = () => bedtimeLocked ? showToast("🌙 Bedtime Lock is ON.") : showLogin();
+    $("starter-contacts-btn").onclick = () => { $("add-contact-error").classList.add("hidden"); $("add-contact-input").value=""; renderContactsModal(); $("contacts-modal").classList.remove("hidden"); };
 
     initApp();
   </script>
