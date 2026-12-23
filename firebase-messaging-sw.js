@@ -2,7 +2,7 @@ importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
 firebase.initializeApp({
-  apiKey: "AIzaSyBgMz04BzFX4DERHsAGqKW0gcu9X3EvgFI",
+  apiKey: "AIzaSyBgMz04BzFX4DERHsAGqKW0gcu9X3EvgfI",
   authDomain: "kidchat-fc8ea.firebaseapp.com",
   databaseURL: "https://kidchat-fc8ea-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "kidchat-fc8ea",
