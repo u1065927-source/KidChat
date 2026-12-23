@@ -823,18 +823,30 @@
 
 
     // --- WebRTC Live Video Calling v5.1 (ICE buffering + live diagnostics) ---
-    // --- ICE / TURN Configuration ---
-    // Default STUN works on most home networks. If calls fail with "ICE failed",
-    // uncomment and fill in a TURN server (e.g. Metered Open Relay, Twilio, or self-hosted coturn).
+    // --- ICE / TURN Configuration v5.5 (Metered TURN + STUN fallback) ---
     const ICE_SERVERS = {
       iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" }
-        // ,{
-        //   urls: "turn:YOUR_TURN_HOST:3478",
-        //   username: "YOUR_TURN_USERNAME",
-        //   credential: "YOUR_TURN_PASSWORD"
-        // }
+        { urls: "stun:stun.relay.metered.ca:80" },
+        {
+          urls: "turn:standard.relay.metered.ca:80",
+          username: "c940abf466857aeedde8749b",
+          credential: "lPveiZCChXYbsCtH"
+        },
+        {
+          urls: "turn:standard.relay.metered.ca:80?transport=tcp",
+          username: "c940abf466857aeedde8749b",
+          credential: "lPveiZCChXYbsCtH"
+        },
+        {
+          urls: "turn:standard.relay.metered.ca:443",
+          username: "c940abf466857aeedde8749b",
+          credential: "lPveiZCChXYbsCtH"
+        },
+        {
+          urls: "turns:standard.relay.metered.ca:443?transport=tcp",
+          username: "c940abf466857aeedde8749b",
+          credential: "lPveiZCChXYbsCtH"
+        }
       ]
     };
     let pc = null, localStream = null, remoteStream = null;
