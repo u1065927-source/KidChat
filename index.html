@@ -524,7 +524,8 @@
     function loadJSON(k,f){ try{const r=localStorage.getItem(k);return r?JSON.parse(r):f;}catch{return f;} }
     function saveJSON(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch{} }
     function showToast(t){ toastEl.textContent=t; toastEl.classList.remove("hidden"); clearTimeout(showToast._t); showToast._t=setTimeout(()=>toastEl.classList.add("hidden"),2600); }
-    function getParentPin(){ return localStorage.getItem(STORAGE_KEYS.parentPin)||"1234"; }
+    function getParentPin(){ return localStorage.getItem(STORAGE_KEYS.parentPin)||""; }
+    async function hashPin(pin){ const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("kidchat:"+pin)); return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join(""); }
     function getDmRoomId(a,b){ const s=[a,b].sort(); return `dm_${s[0]}__${s[1]}`; }
     function getProfileById(id){ return profiles.find(p=>p.id===id)||null; }
         function getMyGroups(profileId){
@@ -1172,13 +1173,19 @@
     $("close-profile-modal").onclick=$("cancel-profile-btn").onclick=()=>profileModal.classList.add("hidden");
     $("close-kid-pin-modal").onclick=()=>kidPinModal.classList.add("hidden");
     $("confirm-kid-pin-btn").onclick=()=>{if(!pendingKidProfile)return;if($("kid-pin-entry").value.trim()===pendingKidProfile.pin){const id=pendingKidProfile.id;pendingKidProfile=null;kidPinModal.classList.add("hidden");signInAs(id);}else{$("kid-pin-error").textContent="Wrong PIN!";$("kid-pin-error").classList.remove("hidden");}};
-    const openParent=()=>{ $("parent-pin-entry").value="";$("parent-pin-error").classList.add("hidden");parentPinModal.classList.remove("hidden"); };
+    const openParent=()=>{ $("parent-pin-entry").value="";$("parent-pin-error").classList.add("hidden");$("confirm-parent-pin-btn").textContent=getParentPin()?"Open Parent Controls":"Set Parent PIN";parentPinModal.classList.remove("hidden"); };
     $("parent-btn").onclick=$("login-parent-btn").onclick=openParent;
     $("close-parent-pin-modal").onclick=()=>parentPinModal.classList.add("hidden");
-    $("confirm-parent-pin-btn").onclick=()=>{if($("parent-pin-entry").value.trim()===getParentPin()){parentPinModal.classList.add("hidden");syncWorkerStatus();renderParentProfiles();parentModal.classList.remove("hidden");}else{$("parent-pin-error").textContent="Incorrect PIN.";$("parent-pin-error").classList.remove("hidden");}};
+    $("confirm-parent-pin-btn").onclick=async()=>{const entered=$("parent-pin-entry").value.trim();const stored=getParentPin();
+      if(!stored){ if(!/^\d{4,8}$/.test(entered)||entered==="1234"){$("parent-pin-error").textContent="Choose a PIN of 4-8 digits (not 1234).";$("parent-pin-error").classList.remove("hidden");return;}
+        localStorage.setItem(STORAGE_KEYS.parentPin,await hashPin(entered));parentPinModal.classList.add("hidden");syncWorkerStatus();renderParentProfiles();parentModal.classList.remove("hidden");showToast("Parent PIN set.");return; }
+      const ok = stored.length===64 ? (await hashPin(entered))===stored : entered===stored;
+      if(ok){ if(stored.length!==64) localStorage.setItem(STORAGE_KEYS.parentPin,await hashPin(entered));
+        parentPinModal.classList.add("hidden");syncWorkerStatus();renderParentProfiles();parentModal.classList.remove("hidden"); }
+      else{$("parent-pin-error").textContent="Incorrect PIN.";$("parent-pin-error").classList.remove("hidden");}};
     $("close-parent-modal").onclick=()=>parentModal.classList.add("hidden");
     $("toggle-bedtime-btn").onclick=async()=>{const next=!bedtimeLocked;if(isFirebaseConfigured&&db)await set(ref(db,"settings/bedtimeLocked"),next);else{bedtimeLocked=next;saveJSON(STORAGE_KEYS.demoBedtime,next);renderBedtime();}};
-    $("save-parent-pin-btn").onclick=()=>{const v=$("new-parent-pin-input").value.trim();if(!/^\d{4}$/.test(v))return showToast("Enter 4 digits.");localStorage.setItem(STORAGE_KEYS.parentPin,v);$("new-parent-pin-input").value="";showToast("Parent PIN updated!");};
+    $("save-parent-pin-btn").onclick=async()=>{const v=$("new-parent-pin-input").value.trim();if(!/^\d{4,8}$/.test(v)||v==="1234")return showToast("Enter 4-8 digits, not 1234.");localStorage.setItem(STORAGE_KEYS.parentPin,await hashPin(v));$("new-parent-pin-input").value="";showToast("Parent PIN updated!");};
     $("clear-room-btn").onclick=async()=>{if(isFirebaseConfigured&&db)await remove(ref(db,`rooms/${currentRoomId}/messages`));else{roomsMessages[currentRoomId]={};saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}showToast("Room cleared.");};
         $("attach-btn").onclick=()=>{if(bedtimeLocked)return showToast("🌙 Bedtime Lock is ON!");$("file-input").click();};
     $("file-input").onchange=(e)=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)sendAttachment(f);};
