@@ -370,7 +370,7 @@
   <div id="parent-pin-modal" class="modal-overlay hidden">
     <div class="modal-card" style="max-width:340px;text-align:center;">
       <div class="modal-header" style="justify-content:center;position:relative;"><h2>🛡️ Parent PIN</h2><button id="close-parent-pin-modal" class="icon-btn" type="button" style="position:absolute;right:0;">✕</button></div>
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">Default PIN is <strong>1234</strong>.</p>
+      <p id="parent-pin-hint" style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">Enter your parent PIN.</p>
       <div class="field"><input id="parent-pin-entry" type="password" inputmode="numeric" maxlength="4" style="text-align:center;font-size:22px;letter-spacing:.3em;" /><div id="parent-pin-error" class="error-text hidden"></div></div>
       <button id="confirm-parent-pin-btn" class="btn btn-primary" style="width:100%;" type="button">Open Parent Controls</button>
     </div>
@@ -1173,7 +1173,7 @@
     $("close-profile-modal").onclick=$("cancel-profile-btn").onclick=()=>profileModal.classList.add("hidden");
     $("close-kid-pin-modal").onclick=()=>kidPinModal.classList.add("hidden");
     $("confirm-kid-pin-btn").onclick=()=>{if(!pendingKidProfile)return;if($("kid-pin-entry").value.trim()===pendingKidProfile.pin){const id=pendingKidProfile.id;pendingKidProfile=null;kidPinModal.classList.add("hidden");signInAs(id);}else{$("kid-pin-error").textContent="Wrong PIN!";$("kid-pin-error").classList.remove("hidden");}};
-    const openParent=()=>{ $("parent-pin-entry").value="";$("parent-pin-error").classList.add("hidden");$("confirm-parent-pin-btn").textContent=getParentPin()?"Open Parent Controls":"Set Parent PIN";parentPinModal.classList.remove("hidden"); };
+    const openParent=()=>{ $("parent-pin-entry").value="";$("parent-pin-error").classList.add("hidden");$("confirm-parent-pin-btn").textContent=getParentPin()?"Open Parent Controls":"Set Parent PIN";$("parent-pin-hint").textContent=getParentPin()?"Enter your parent PIN.":"First time here — choose a PIN of 4-8 digits.";parentPinModal.classList.remove("hidden"); };
     $("parent-btn").onclick=$("login-parent-btn").onclick=openParent;
     $("close-parent-pin-modal").onclick=()=>parentPinModal.classList.add("hidden");
     $("confirm-parent-pin-btn").onclick=async()=>{const entered=$("parent-pin-entry").value.trim();const stored=getParentPin();
