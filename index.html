@@ -1227,31 +1227,16 @@
 
     // --- WebRTC Live Video Calling v5.1 (ICE buffering + live diagnostics) ---
     // --- ICE / TURN Configuration v5.5 (Metered TURN + STUN fallback) ---
-    const ICE_SERVERS = {
-      iceServers: [
-        { urls: "stun:stun.relay.metered.ca:80" },
-        {
-          urls: "turn:standard.relay.metered.ca:80",
-          username: "c940abf466857aeedde8749b",
-          credential: "lPveiZCChXYbsCtH"
-        },
-        {
-          urls: "turn:standard.relay.metered.ca:80?transport=tcp",
-          username: "c940abf466857aeedde8749b",
-          credential: "lPveiZCChXYbsCtH"
-        },
-        {
-          urls: "turn:standard.relay.metered.ca:443",
-          username: "c940abf466857aeedde8749b",
-          credential: "lPveiZCChXYbsCtH"
-        },
-        {
-          urls: "turns:standard.relay.metered.ca:443?transport=tcp",
-          username: "c940abf466857aeedde8749b",
-          credential: "lPveiZCChXYbsCtH"
-        }
-      ]
-    };
+    const FALLBACK_ICE = { iceServers: [{ urls: "stun:stun.relay.metered.ca:80" }, { urls: "stun:stun.l.google.com:19302" }] };
+    let cachedIce = null;
+    async function getIceServers(){
+      if(cachedIce) return cachedIce;
+      try{
+        const res = await fetch(CLOUDFLARE_WORKER_PUSH_URL.replace(/\/$/,"") + "/turn", { method:"GET" });
+        if(res.ok){ const data = await res.json(); if(data && Array.isArray(data.iceServers) && data.iceServers.length){ cachedIce = { iceServers: data.iceServers }; return cachedIce; } }
+      }catch(e){ console.warn("TURN fetch failed, using STUN fallback", e); }
+      return FALLBACK_ICE;
+    }
     let pc = null, localStream = null, remoteStream = null;
     let activeCallRoomId = null, incomingCallData = null, pendingCallUnsub = null;
     let isCaller = false, micEnabled = true, camEnabled = true, facingMode = "user";
@@ -1322,8 +1307,8 @@
       return localStream;
     }
 
-    function createPeerConnection(roomId){
-      pc = new RTCPeerConnection(ICE_SERVERS);
+    async function createPeerConnection(roomId){
+      pc = new RTCPeerConnection(await getIceServers());
       remoteStream = new MediaStream();
       $("remote-video").srcObject = remoteStream;
       appliedIceIds.clear();
@@ -1406,7 +1391,7 @@
         setCallStatus("Calling...");
         $("video-call-overlay").classList.remove("hidden");
 
-        createPeerConnection(currentRoomId);
+        await createPeerConnection(currentRoomId);
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
 
@@ -1461,7 +1446,7 @@
         setCallStatus("Joining...");
         $("video-call-overlay").classList.remove("hidden");
 
-        createPeerConnection(data.roomId);
+        await createPeerConnection(data.roomId);
         await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
         await flushIceQueue();
 
