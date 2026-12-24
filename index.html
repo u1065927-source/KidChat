@@ -1233,7 +1233,9 @@
       if(cachedIce) return cachedIce;
       try{
         const res = await fetch(CLOUDFLARE_WORKER_PUSH_URL.replace(/\/$/,"") + "/turn", { method:"GET" });
-        if(res.ok){ const data = await res.json(); if(data && Array.isArray(data.iceServers) && data.iceServers.length){ cachedIce = { iceServers: data.iceServers }; return cachedIce; } }
+        if(res.ok){ const data = await res.json(); if(data && Array.isArray(data.iceServers) && data.iceServers.length){
+          const usable = data.iceServers.filter(srv => { const u = Array.isArray(srv.urls) ? srv.urls[0] : srv.urls; return !String(u).startsWith("turn") || (srv.username && srv.credential); });
+          if(usable.length){ cachedIce = { iceServers: usable }; return cachedIce; } } }
       }catch(e){ console.warn("TURN fetch failed, using STUN fallback", e); }
       return FALLBACK_ICE;
     }
