@@ -846,7 +846,7 @@
 
     function renderAll(){
       profilesGrid.innerHTML="";
-      profiles.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="profile-tile";b.innerHTML=`${p.pin?'<span class="pin-dot">🔒</span>':""}<div class="profile-avatar" style="background:${p.color};">${p.emoji}</div><div class="profile-name"></div>`;b.querySelector(".profile-name").textContent=p.name;b.onclick=()=>pickProfile(p);profilesGrid.appendChild(b);});
+      profiles.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="profile-tile";b.innerHTML=`${(p.pin||p.pinHash)?'<span class="pin-dot">🔒</span>':""}<div class="profile-avatar" style="background:${p.color};">${p.emoji}</div><div class="profile-name"></div>`;b.querySelector(".profile-name").textContent=p.name;b.onclick=()=>pickProfile(p);profilesGrid.appendChild(b);});
       const add=document.createElement("button");add.type="button";add.className="profile-tile add-profile-tile";add.innerHTML=`<div class="profile-avatar">+</div><div class="profile-name">Create Profile</div>`;add.onclick=()=>openProfileModal(null);profilesGrid.appendChild(add);
       const me=getProfileById(currentProfileId);
       if(me){mePillAvatar.textContent=me.emoji;mePillAvatar.style.background=me.color;mePillName.textContent=me.name;}
@@ -933,7 +933,7 @@
       const list=$("parent-profiles-list");list.innerHTML="";
       profiles.forEach(p=>{
         const row=document.createElement("div");row.className="profile-manage-item";
-        row.innerHTML=`<div style="display:flex;align-items:center;gap:8px;"><span style="width:30px;height:30px;border-radius:10px;background:${p.color};display:inline-flex;align-items:center;justify-content:center;">${p.emoji}</span><span style="font-weight:700;font-size:14px;"></span></div><div style="display:flex;gap:6px;">${p.pin?'<button type="button" class="btn btn-soft rst" style="padding:5px 9px;font-size:12px;">Reset PIN</button>':""}<button type="button" class="btn btn-danger rm" style="padding:5px 9px;font-size:12px;">Remove</button></div>`;
+        row.innerHTML=`<div style="display:flex;align-items:center;gap:8px;"><span style="width:30px;height:30px;border-radius:10px;background:${p.color};display:inline-flex;align-items:center;justify-content:center;">${p.emoji}</span><span style="font-weight:700;font-size:14px;"></span></div><div style="display:flex;gap:6px;">${(p.pin||p.pinHash)?'<button type="button" class="btn btn-soft rst" style="padding:5px 9px;font-size:12px;">Reset PIN</button>':""}<button type="button" class="btn btn-danger rm" style="padding:5px 9px;font-size:12px;">Remove</button></div>`;
         row.querySelector("span:nth-child(2)").textContent=p.name;
         if(row.querySelector(".rst"))row.querySelector(".rst").onclick=()=>resetKidPin(p.id);
         row.querySelector(".rm").onclick=()=>removeProfile(p.id);
@@ -1002,7 +1002,7 @@
     function closeDrawer(){sidebar.classList.remove("open");drawerBackdrop.classList.add("hidden");}
 
     function pickProfile(p){
-      if(p.pin){pendingKidProfile=p;$("kid-pin-title").textContent=`${p.emoji} ${p.name}`;$("kid-pin-entry").value="";$("kid-pin-error").classList.add("hidden");kidPinModal.classList.remove("hidden");}
+      if(p.pin||p.pinHash){pendingKidProfile=p;$("kid-pin-title").textContent=`${p.emoji} ${p.name}`;$("kid-pin-entry").value="";$("kid-pin-error").classList.add("hidden");kidPinModal.classList.remove("hidden");}
       else signInAs(p.id);
     }
     function signInAs(id){currentProfileId=id;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");applyTheme(getThemeForProfile(id),false,false);showStarter();if(pushEnabled&&isFirebaseConfigured)registerPush();}
@@ -1126,7 +1126,7 @@
       editingProfileId=id;$("profile-modal-error").classList.add("hidden");
       const p=id?getProfileById(id):null;
       $("profile-modal-title").textContent=p?"Edit My Profile":"Create Profile";
-      $("profile-name-input").value=p?p.name:"";$("profile-pin-input").value=p?(p.pin||""):"";
+      $("profile-name-input").value=p?p.name:"";$("profile-pin-input").value="";$("profile-pin-input").placeholder=(p&&(p.pin||p.pinHash))?"PIN set — type to change":"4-digit PIN (optional)";
       selectedAvatar=p?p.emoji:AVATAR_CHOICES[0];selectedColor=p?p.color:COLOR_CHOICES[0];
       updatePreview();profileModal.classList.remove("hidden");
     }
@@ -1148,7 +1148,8 @@
         name,
         emoji:selectedAvatar,
         color:selectedColor,
-        pin,
+        pin:"",
+        pinHash: pin ? await hashPin(pin) : ((existing&&existing.pinHash)||""),
         inviteCode:(existing&&existing.inviteCode)||genInviteCode(id),
         contacts:existing?getMyContacts(existing):[]
       };
@@ -1157,7 +1158,7 @@
       profileModal.classList.add("hidden");
       if(!editingProfileId)signInAs(id);else renderAll();
     }
-    async function resetKidPin(id){const p=getProfileById(id);if(!p)return;const u={...p,pin:""};if(isFirebaseConfigured&&db)await set(ref(db,`profiles/${id}`),u);else{profiles=profiles.map(x=>x.id===id?u:x);saveJSON(STORAGE_KEYS.demoProfiles,profiles);}renderAll();showToast("PIN cleared.");}
+    async function resetKidPin(id){const p=getProfileById(id);if(!p)return;const u={...p,pin:"",pinHash:""};if(isFirebaseConfigured&&db)await set(ref(db,`profiles/${id}`),u);else{profiles=profiles.map(x=>x.id===id?u:x);saveJSON(STORAGE_KEYS.demoProfiles,profiles);}renderAll();showToast("PIN cleared.");}
     async function removeProfile(id){if(profiles.length<=1)return showToast("Keep at least one profile.");if(isFirebaseConfigured&&db)await remove(ref(db,`profiles/${id}`));else{profiles=profiles.filter(x=>x.id!==id);saveJSON(STORAGE_KEYS.demoProfiles,profiles);}if(currentProfileId===id){currentProfileId=null;localStorage.removeItem(STORAGE_KEYS.activeProfile);parentModal.classList.add("hidden");showLogin();}renderAll();}
 
     $("theme-btn").onclick=openThemeModal;
@@ -1172,7 +1173,11 @@
     $("profile-name-input").oninput=updatePreview;$("save-profile-btn").onclick=saveProfile;
     $("close-profile-modal").onclick=$("cancel-profile-btn").onclick=()=>profileModal.classList.add("hidden");
     $("close-kid-pin-modal").onclick=()=>kidPinModal.classList.add("hidden");
-    $("confirm-kid-pin-btn").onclick=()=>{if(!pendingKidProfile)return;if($("kid-pin-entry").value.trim()===pendingKidProfile.pin){const id=pendingKidProfile.id;pendingKidProfile=null;kidPinModal.classList.add("hidden");signInAs(id);}else{$("kid-pin-error").textContent="Wrong PIN!";$("kid-pin-error").classList.remove("hidden");}};
+    $("confirm-kid-pin-btn").onclick=async()=>{if(!pendingKidProfile)return;const entered=$("kid-pin-entry").value.trim();const prof=pendingKidProfile;
+      const ok = prof.pinHash ? (await hashPin(entered))===prof.pinHash : entered===prof.pin;
+      if(ok){ if(!prof.pinHash&&prof.pin&&isFirebaseConfigured&&db){ await set(ref(db,`profiles/${prof.id}/pinHash`),await hashPin(entered)).catch(()=>{}); await set(ref(db,`profiles/${prof.id}/pin`),"").catch(()=>{}); }
+        const id=prof.id;pendingKidProfile=null;kidPinModal.classList.add("hidden");signInAs(id); }
+      else{$("kid-pin-error").textContent="Wrong PIN!";$("kid-pin-error").classList.remove("hidden");}};
     const openParent=()=>{ $("parent-pin-entry").value="";$("parent-pin-error").classList.add("hidden");$("confirm-parent-pin-btn").textContent=getParentPin()?"Open Parent Controls":"Set Parent PIN";$("parent-pin-hint").textContent=getParentPin()?"Enter your parent PIN.":"First time here — choose a PIN of 4-8 digits.";parentPinModal.classList.remove("hidden"); };
     $("parent-btn").onclick=$("login-parent-btn").onclick=openParent;
     $("close-parent-pin-modal").onclick=()=>parentPinModal.classList.add("hidden");
