@@ -35,16 +35,16 @@
     .add-profile-tile { border:2px dashed #A5B4FC; background:#EEF2FF; color:var(--primary); }
     .add-profile-tile .profile-avatar { background:#E0E7FF; color:var(--primary); font-size:28px; font-weight:800; }
     #app-screen { height:100%; display:flex; background:var(--bg); position:relative; }
-    .sidebar { width:270px; flex-shrink:0; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; z-index:40; }
+    .sidebar { width:270px; flex-shrink:0; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; z-index:500; }
     .sidebar-header { padding:16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
     .sidebar-brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; }
     .mini-logo { width:36px; height:36px; border-radius:12px; background:linear-gradient(135deg,#6366F1,#4F46E5); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; }
     .sidebar-section-label { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); padding:14px 16px 6px; }
     .room-list { flex:1; overflow-y:auto; padding:0 10px 16px; display:flex; flex-direction:column; gap:4px; }
     .room-list-group { flex:0 0 auto; overflow:visible; padding-bottom:4px; }
-    .room-item { width:100%; border:none; background:transparent; border-radius:14px; padding:10px 12px; display:flex; align-items:center; gap:10px; cursor:pointer; text-align:left; }
+    .room-item { width:100%; min-height:58px; border:none; background:transparent; border-radius:14px; padding:10px 12px; display:flex; align-items:center; gap:10px; cursor:pointer; text-align:left; }
     .room-item.active { background:var(--primary-soft); color:var(--primary); font-weight:700; }
-    .room-avatar { width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; color:#fff; }
+    .room-avatar { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; color:#fff; }
     .room-info { min-width:0; flex:1; }
     .room-title { font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .room-sub { font-size:12px; color:var(--text-muted); }
@@ -194,7 +194,7 @@
       .header-room-sub { font-size:clamp(10px, 2.7vw, 11px); gap:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       #header-saved-tag { display:none; }
       .header-actions { gap:clamp(2px, 0.8vw, 5px); flex-shrink:0; }
-      .header-actions .icon-btn, #open-drawer-btn { width:clamp(28px, 7.4vw, 34px); height:clamp(28px, 7.4vw, 34px); font-size:clamp(13px, 3.5vw, 16px); border-radius:9px; flex-shrink:0; }
+      .header-actions .icon-btn { width:clamp(28px, 7.4vw, 34px); height:clamp(28px, 7.4vw, 34px); font-size:clamp(13px, 3.5vw, 16px); border-radius:9px; flex-shrink:0; } #open-drawer-btn { width:auto; height:42px; padding:0 12px; font-size:15px; font-weight:800; border-radius:12px; flex-shrink:0; }
       #theme-btn { display:none; }
       .me-pill { width:clamp(28px, 7.4vw, 34px); height:clamp(28px, 7.4vw, 34px); padding:0; justify-content:center; border-radius:9px; flex-shrink:0; }
       .me-pill-avatar { width:clamp(22px, 5.8vw, 26px); height:clamp(22px, 5.8vw, 26px); font-size:clamp(12px, 3.2vw, 14px); }
@@ -246,7 +246,7 @@
         <span id="login-mode-badge" class="badge badge-demo">Demo Mode</span>
         <span id="login-saved-badge" class="badge badge-saved hidden">Saved on this device</span>
       </div>
-      <div style="text-align:center;font-size:11px;color:#94A3B8;margin-top:6px;">Build v20 · 25 Dec</div><div id="profiles-grid" class="profiles-grid"></div>
+      <div style="text-align:center;font-size:11px;color:#94A3B8;margin-top:6px;">Build v21 · 25 Dec</div><div id="profiles-grid" class="profiles-grid"></div>
       <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
         <button id="login-theme-btn" class="btn btn-soft" type="button">🎨 Themes</button>
         <button id="login-parent-btn" class="btn btn-soft" type="button">🛡️ Parent Controls</button>
@@ -304,7 +304,7 @@
     <main class="chat-main">
       <header class="chat-header">
         <div class="header-left">
-          <button id="open-drawer-btn" class="icon-btn mobile-only" type="button">☰</button>
+          <button id="open-drawer-btn" class="icon-btn mobile-only" type="button" aria-label="Open chats" title="Chats">☰ Chats</button>
           <div id="header-room-avatar" class="room-avatar" style="background:#4F46E5;">🏠</div>
           <div style="min-width:0;">
             <div id="header-room-title" class="header-room-title">Family &amp; Friends</div>
@@ -498,7 +498,7 @@
     const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB client-side cap
     const VAPID_KEY = "BF4gBsvJdciTa07NDsyebOcbqGjaFG04q7Bocowrb3uEcC1aZzO60xxN-aS8XHyj-7ppxOjsv09M91k_2OcxRrQ";
     const CLOUDFLARE_WORKER_PUSH_URL = "https://kidchat-push.u1065927.workers.dev";
-    const APP_BUILD_VERSION = "v20-20261225";
+    const APP_BUILD_VERSION = "v21-20261225";
     const FAMILY_ROOM_ID = "family";
     const STORAGE_KEYS = { activeProfile:"kidchat_active_profile_v1", parentPin:"kidchat_parent_pin_v1", lastRead:"kidchat_last_read_v1", notifEnabled:"kidchat_notif_enabled_v1", demoProfiles:"kidchat_demo_profiles_v1", demoGroups:"kidchat_demo_groups_v1", demoRooms:"kidchat_demo_rooms_v1", demoBedtime:"kidchat_demo_bedtime_v1" };
     const AVATAR_CHOICES = ["🚀","🦄","🦖","🐱","🐶","🦊","🐼","🐸","🦁","🐙","🌟","⚽","🎮","🎨","🎵","🍕","🍦","🌈","🤖","🧑‍🚀"];
@@ -994,10 +994,10 @@
         dList.appendChild(empty);
       }
     }
-    function showStarter(){loginScreen.classList.add("hidden");appScreen.classList.add("hidden");starterScreen.classList.remove("hidden");closeDrawer();renderAll();renderStarter();}
+    function showStarter(){try{if(window.kcRestorePending){window.kcRestorePending=false;var kcLast=currentProfileId?localStorage.getItem("kidchat-last-chat-"+currentProfileId):null;var kcIds=getMyGroups(currentProfileId).map(function(g){return g.id;});var kcMe=getProfileById(currentProfileId);if(kcMe)getMyContacts(kcMe).forEach(function(cid){kcIds.push(getDmRoomId(currentProfileId,cid));});if(kcLast&&kcIds.indexOf(kcLast)>=0){showApp();openRoom(kcLast);return;}}}catch(e){}loginScreen.classList.add("hidden");appScreen.classList.add("hidden");starterScreen.classList.remove("hidden");closeDrawer();renderAll();renderStarter();}
     function showApp(){loginScreen.classList.add("hidden");starterScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderAll();}
     function showLogin(){appScreen.classList.add("hidden");starterScreen.classList.add("hidden");loginScreen.classList.remove("hidden");closeDrawer();renderAll();}
-    function openRoom(id){currentRoomId=id;unreadTotalCount=0;updateTitleBadge();lastReadMap[id]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);closeDrawer();starterScreen.classList.add("hidden");loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderRooms();renderMessages();}
+    function openRoom(id){currentRoomId=id;try{if(currentProfileId)localStorage.setItem("kidchat-last-chat-"+currentProfileId,id);}catch(e){}unreadTotalCount=0;updateTitleBadge();lastReadMap[id]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);closeDrawer();starterScreen.classList.add("hidden");loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderRooms();renderMessages();}
     function openDrawer(){sidebar.classList.add("open");drawerBackdrop.classList.remove("hidden");}
     function closeDrawer(){sidebar.classList.remove("open");drawerBackdrop.classList.add("hidden");}
 
@@ -1005,7 +1005,7 @@
       if(p.pin||p.pinHash){pendingKidProfile=p;$("kid-pin-title").textContent=`${p.emoji} ${p.name}`;$("kid-pin-entry").value="";$("kid-pin-error").classList.add("hidden");kidPinModal.classList.remove("hidden");}
       else signInAs(p.id);
     }
-    function signInAs(id){currentProfileId=id;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");applyTheme(getThemeForProfile(id),false,false);showStarter();if(pushEnabled&&isFirebaseConfigured)registerPush();}
+    function signInAs(id){currentProfileId=id;window.kcRestorePending=true;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");applyTheme(getThemeForProfile(id),false,false);showStarter();if(pushEnabled&&isFirebaseConfigured)registerPush();}
 
     function formatBytes(bytes){
       if(!bytes||bytes<=0)return "";
