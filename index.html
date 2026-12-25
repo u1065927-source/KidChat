@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>KidChat</title>
+  <title>KidChat</title><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta name="theme-color" content="#4F46E5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -246,7 +246,7 @@
         <span id="login-mode-badge" class="badge badge-demo">Demo Mode</span>
         <span id="login-saved-badge" class="badge badge-saved hidden">Saved on this device</span>
       </div>
-      <div id="profiles-grid" class="profiles-grid"></div>
+      <div style="text-align:center;font-size:11px;color:#94A3B8;margin-top:6px;">Build v11 · 25 Dec</div><div id="profiles-grid" class="profiles-grid"></div>
       <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
         <button id="login-theme-btn" class="btn btn-soft" type="button">🎨 Themes</button>
         <button id="login-parent-btn" class="btn btn-soft" type="button">🛡️ Parent Controls</button>
@@ -1168,7 +1168,7 @@
     $("open-drawer-btn").onclick=openDrawer;$("close-drawer-btn").onclick=closeDrawer;drawerBackdrop.onclick=closeDrawer;
     notifToggleBtn.onclick=toggleNotifs;mePillBtn.onclick=()=>openProfileModal(currentProfileId);
     $("switch-profile-btn").onclick=()=>bedtimeLocked?showToast("🌙 Bedtime Lock is ON."):showLogin();
-    $("emoji-toggle-btn").onclick=()=>{try{if(!emojiTray.dataset.kcBuilt&&window.KidChatEmojiPicker){let cursor=null;["focus","click","keyup","select"].forEach(ev=>msgInput.addEventListener(ev,()=>{try{cursor=msgInput.selectionStart;}catch(e){}}));const insertEmoji=(em)=>{const v=msgInput.value||"";let pos=(cursor===null||cursor>v.length)?v.length:cursor;const next=(v.slice(0,pos)+em+v.slice(pos)).slice(0,500);msgInput.value=next;cursor=Math.min(pos+em.length,next.length);msgInput.dispatchEvent(new Event("input",{bubbles:true}));};const closeChatPicker=()=>{emojiTray.classList.add("hidden");try{msgInput.focus();if(cursor!==null)msgInput.setSelectionRange(cursor,cursor);}catch(e){}};window.KidChatEmojiPicker.build(emojiTray,insertEmoji,closeChatPicker);emojiTray.dataset.kcBuilt="1";document.addEventListener("click",(e)=>{if(Date.now()-(emojiTray._kcOpenedAt||0)<400)return;if(!emojiTray.classList.contains("hidden")&&!emojiTray.contains(e.target)&&!(e.target.closest&&e.target.closest("#emoji-toggle-btn")))emojiTray.classList.add("hidden");});}const opening=emojiTray.classList.contains("hidden");emojiTray.classList.toggle("hidden");if(opening){emojiTray._kcOpenedAt=Date.now();emojiTray.style.display="";if(window.KidChatEmojiPicker)window.KidChatEmojiPicker.opened(emojiTray);}}catch(e){try{showToast("Emoji picker had a problem — showing the usual emojis.");if(!emojiTray.children.length){EMOJI_TRAY.forEach(em=>{const b=document.createElement("button");b.type="button";b.className="emoji-pick";b.textContent=em;b.onclick=()=>{msgInput.value=(msgInput.value+em).slice(0,500);};emojiTray.appendChild(b);});}emojiTray.classList.remove("hidden");}catch(err){}}};
+    $("emoji-toggle-btn").onclick=()=>{try{const kcOpening=emojiTray.classList.contains("hidden");if(kcOpening){emojiTray.classList.remove("hidden");emojiTray.style.display="block";emojiTray._kcOpenedAt=Date.now();if(!emojiTray.dataset.kcBuilt)emojiTray.textContent="Loading emojis…";}else{emojiTray.classList.add("hidden");emojiTray.style.display="";return;}if(!emojiTray.dataset.kcBuilt&&window.KidChatEmojiPicker){let cursor=null;["focus","click","keyup","select"].forEach(ev=>msgInput.addEventListener(ev,()=>{try{cursor=msgInput.selectionStart;}catch(e){}}));const insertEmoji=(em)=>{const v=msgInput.value||"";let pos=(cursor===null||cursor>v.length)?v.length:cursor;const next=(v.slice(0,pos)+em+v.slice(pos)).slice(0,500);msgInput.value=next;cursor=Math.min(pos+em.length,next.length);msgInput.dispatchEvent(new Event("input",{bubbles:true}));};const closeChatPicker=()=>{emojiTray.classList.add("hidden");try{msgInput.focus();if(cursor!==null)msgInput.setSelectionRange(cursor,cursor);}catch(e){}};window.KidChatEmojiPicker.build(emojiTray,insertEmoji,closeChatPicker);emojiTray.dataset.kcBuilt="1";document.addEventListener("click",(e)=>{if(Date.now()-(emojiTray._kcOpenedAt||0)<400)return;if(!emojiTray.classList.contains("hidden")&&!emojiTray.contains(e.target)&&!(e.target.closest&&e.target.closest("#emoji-toggle-btn")))emojiTray.classList.add("hidden");});}if(window.KidChatEmojiPicker)window.KidChatEmojiPicker.opened(emojiTray);}catch(e){try{showToast("Emoji picker had a problem — showing the usual emojis.");if(!emojiTray.children.length){EMOJI_TRAY.forEach(em=>{const b=document.createElement("button");b.type="button";b.className="emoji-pick";b.textContent=em;b.onclick=()=>{msgInput.value=(msgInput.value+em).slice(0,500);};emojiTray.appendChild(b);});}emojiTray.classList.remove("hidden");emojiTray.style.display="block";}catch(err){}}};
     $("message-form").onsubmit=e=>{e.preventDefault();sendMessage(msgInput.value);};
     $("profile-name-input").oninput=updatePreview;$("save-profile-btn").onclick=saveProfile;
     $("close-profile-modal").onclick=$("cancel-profile-btn").onclick=()=>profileModal.classList.add("hidden");
