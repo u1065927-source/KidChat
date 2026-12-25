@@ -246,7 +246,7 @@
         <span id="login-mode-badge" class="badge badge-demo">Demo Mode</span>
         <span id="login-saved-badge" class="badge badge-saved hidden">Saved on this device</span>
       </div>
-      <div style="text-align:center;font-size:11px;color:#94A3B8;margin-top:6px;">Build v21 · 25 Dec</div><div id="profiles-grid" class="profiles-grid"></div>
+      <div style="text-align:center;font-size:11px;color:#94A3B8;margin-top:6px;">Build v22 · 25 Dec</div><div id="profiles-grid" class="profiles-grid"></div>
       <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
         <button id="login-theme-btn" class="btn btn-soft" type="button">🎨 Themes</button>
         <button id="login-parent-btn" class="btn btn-soft" type="button">🛡️ Parent Controls</button>
@@ -498,7 +498,7 @@
     const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB client-side cap
     const VAPID_KEY = "BF4gBsvJdciTa07NDsyebOcbqGjaFG04q7Bocowrb3uEcC1aZzO60xxN-aS8XHyj-7ppxOjsv09M91k_2OcxRrQ";
     const CLOUDFLARE_WORKER_PUSH_URL = "https://kidchat-push.u1065927.workers.dev";
-    const APP_BUILD_VERSION = "v21-20261225";
+    const APP_BUILD_VERSION = "v22-20261225";
     const FAMILY_ROOM_ID = "family";
     const STORAGE_KEYS = { activeProfile:"kidchat_active_profile_v1", parentPin:"kidchat_parent_pin_v1", lastRead:"kidchat_last_read_v1", notifEnabled:"kidchat_notif_enabled_v1", demoProfiles:"kidchat_demo_profiles_v1", demoGroups:"kidchat_demo_groups_v1", demoRooms:"kidchat_demo_rooms_v1", demoBedtime:"kidchat_demo_bedtime_v1" };
     const AVATAR_CHOICES = ["🚀","🦄","🦖","🐱","🐶","🦊","🐼","🐸","🦁","🐙","🌟","⚽","🎮","🎨","🎵","🍕","🍦","🌈","🤖","🧑‍🚀"];
@@ -994,7 +994,7 @@
         dList.appendChild(empty);
       }
     }
-    function showStarter(){try{if(window.kcRestorePending){window.kcRestorePending=false;var kcLast=currentProfileId?localStorage.getItem("kidchat-last-chat-"+currentProfileId):null;var kcIds=getMyGroups(currentProfileId).map(function(g){return g.id;});var kcMe=getProfileById(currentProfileId);if(kcMe)getMyContacts(kcMe).forEach(function(cid){kcIds.push(getDmRoomId(currentProfileId,cid));});if(kcLast&&kcIds.indexOf(kcLast)>=0){showApp();openRoom(kcLast);return;}}}catch(e){}loginScreen.classList.add("hidden");appScreen.classList.add("hidden");starterScreen.classList.remove("hidden");closeDrawer();renderAll();renderStarter();}
+    function showStarter(){try{if(currentProfileId){var kcProfile=currentProfileId;starterScreen.classList.add("hidden");var kcTry=function(n){try{if(currentProfileId!==kcProfile)return;var kcGroups=getMyGroups(kcProfile).map(function(g){return g.id;});var kcIds=kcGroups.slice();var kcMe=getProfileById(kcProfile);if(kcMe)getMyContacts(kcMe).forEach(function(cid){kcIds.push(getDmRoomId(kcProfile,cid));});var kcLast=null;try{kcLast=localStorage.getItem("kidchat-last-chat-"+kcProfile);}catch(e){}if(kcLast&&kcIds.indexOf(kcLast)>=0){showApp();openRoom(kcLast);return;}if(kcIds.length&&(kcGroups.length||n>=20)){showApp();openRoom(kcGroups[0]||kcIds[0]);return;}if(n<48){setTimeout(function(){kcTry(n+1);},250);return;}loginScreen.classList.add("hidden");appScreen.classList.add("hidden");starterScreen.classList.remove("hidden");renderStarter();}catch(e){}};kcTry(0);return;}}catch(e){}loginScreen.classList.add("hidden");appScreen.classList.add("hidden");starterScreen.classList.remove("hidden");closeDrawer();renderAll();renderStarter();}
     function showApp(){loginScreen.classList.add("hidden");starterScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderAll();}
     function showLogin(){appScreen.classList.add("hidden");starterScreen.classList.add("hidden");loginScreen.classList.remove("hidden");closeDrawer();renderAll();}
     function openRoom(id){currentRoomId=id;try{if(currentProfileId)localStorage.setItem("kidchat-last-chat-"+currentProfileId,id);}catch(e){}unreadTotalCount=0;updateTitleBadge();lastReadMap[id]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);closeDrawer();starterScreen.classList.add("hidden");loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderRooms();renderMessages();}
@@ -1005,7 +1005,7 @@
       if(p.pin||p.pinHash){pendingKidProfile=p;$("kid-pin-title").textContent=`${p.emoji} ${p.name}`;$("kid-pin-entry").value="";$("kid-pin-error").classList.add("hidden");kidPinModal.classList.remove("hidden");}
       else signInAs(p.id);
     }
-    function signInAs(id){currentProfileId=id;window.kcRestorePending=true;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");applyTheme(getThemeForProfile(id),false,false);showStarter();if(pushEnabled&&isFirebaseConfigured)registerPush();}
+    function signInAs(id){currentProfileId=id;window.kcRestoreDone=false;localStorage.setItem(STORAGE_KEYS.activeProfile,id);loginSavedBadge.classList.remove("hidden");headerSavedTag.classList.remove("hidden");applyTheme(getThemeForProfile(id),false,false);showStarter();if(pushEnabled&&isFirebaseConfigured)registerPush();}
 
     function formatBytes(bytes){
       if(!bytes||bytes<=0)return "";
