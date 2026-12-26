@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-const CACHE_NAME = "kidchat-sw-v57";
+const CACHE_NAME = "kidchat-sw-v58";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -43,10 +43,10 @@ self.addEventListener("push", (event) => {
     body: data.body || "Tap to open KidChat",
     icon: "https://cdn-icons-png.flaticon.com/512/134/134914.png",
     badge: "https://cdn-icons-png.flaticon.com/512/134/134914.png",
-    tag: data.tag || "kidchat-push",
+    tag: isCall ? "incoming-call" : data.tag || "kidchat-push",
     renotify: true,
-    requireInteraction: isCall,
-    vibrate: isCall ? [300, 150, 300, 150, 300] : [150],
+    requireInteraction: isCall,    silent: false,
+    vibrate: isCall ? [500, 200, 500, 200, 500, 200, 800] : [150],
     actions: isCall
       ? [
           { action: "answer", title: "📞 Answer" },
@@ -61,10 +61,10 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  if (event.action === "decline") return;
+  // Answer and Decline both open the app (callAction tells it which).
 
   const rawUrl = (event.notification && event.notification.data && event.notification.data.url) || "./";
-  const targetUrl = new URL(rawUrl, self.registration.scope).href;
+  const target = new URL(rawUrl, self.registration.scope); if (event.action) target.searchParams.set("callAction", event.action); const targetUrl = target.href;
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
