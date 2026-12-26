@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-const CACHE_NAME = "kidchat-sw-v38";
+const CACHE_NAME = "kidchat-sw-v39";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
