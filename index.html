@@ -246,7 +246,7 @@
         <span id="login-mode-badge" class="badge badge-demo">Demo Mode</span>
         <span id="login-saved-badge" class="badge badge-saved hidden">Saved on this device</span>
       </div>
-      <div style="text-align:center;font-size:11px;color:#94A3B8;margin-top:6px;">Build v25 · 25 Dec</div><div id="profiles-grid" class="profiles-grid"><div class="subtitle">Loading profiles…</div></div>
+      <div style="text-align:center;font-size:11px;color:#94A3B8;margin-top:6px;">Build v26 · 25 Dec</div><div id="profiles-grid" class="profiles-grid"><div class="subtitle">Loading profiles…</div></div>
       <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
         <button id="login-theme-btn" class="btn btn-soft" type="button">🎨 Themes</button>
         <button id="login-parent-btn" class="btn btn-soft" type="button">🛡️ Parent Controls</button>
@@ -498,7 +498,7 @@
     const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB client-side cap
     const VAPID_KEY = "BF4gBsvJdciTa07NDsyebOcbqGjaFG04q7Bocowrb3uEcC1aZzO60xxN-aS8XHyj-7ppxOjsv09M91k_2OcxRrQ";
     const CLOUDFLARE_WORKER_PUSH_URL = "https://kidchat-push.u1065927.workers.dev";
-    const APP_BUILD_VERSION = "v25-20261226";
+    const APP_BUILD_VERSION = "v26-20261226";
     const FAMILY_ROOM_ID = "family";
     const STORAGE_KEYS = { activeProfile:"kidchat_active_profile_v1", parentPin:"kidchat_parent_pin_v1", lastRead:"kidchat_last_read_v1", notifEnabled:"kidchat_notif_enabled_v1", demoProfiles:"kidchat_demo_profiles_v1", demoGroups:"kidchat_demo_groups_v1", demoRooms:"kidchat_demo_rooms_v1", demoBedtime:"kidchat_demo_bedtime_v1" };
     const AVATAR_CHOICES = ["🚀","🦄","🦖","🐱","🐶","🦊","🐼","🐸","🦁","🐙","🌟","⚽","🎮","🎨","🎵","🍕","🍦","🌈","🤖","🧑‍🚀"];
@@ -659,7 +659,7 @@
       isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY" && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("YOUR_PROJECT"));
       if(isFirebaseConfigured){
         try{
-          app=initializeApp(firebaseConfig); auth=getAuth(app); await Promise.race([setPersistence(auth,browserLocalPersistence),new Promise(function(_,rej){setTimeout(function(){rej(new Error("persistence timeout"));},5000);})]).catch(function(e){console.warn("Auth persistence slow/failed, continuing:",e);}); await Promise.race([signInAnonymously(auth),new Promise(function(_,rej){setTimeout(function(){rej(new Error("auth timeout"));},8000);})]).catch(function(e){console.warn("Anonymous auth slow/failed, continuing to database:",e);});
+          app=initializeApp(firebaseConfig); auth=getAuth(app); await setPersistence(auth,browserLocalPersistence); await signInAnonymously(auth);
           db=getDatabase(app); try{messaging=getMessaging(app);}catch{messaging=null;}
           loginModeBadge.textContent=appModeLabel.textContent="Live Sync"; loginModeBadge.className="badge badge-live";
           attachFirebase();
@@ -723,7 +723,7 @@
         const v=s.val()||{};
         groupsList=Object.values(v).filter(g=>g && g.id);
         renderRooms();
-        if(currentProfileId&&!currentRoomId)showStarter();else if(starterScreen && !starterScreen.classList.contains("hidden")) renderStarter();
+        if(starterScreen && !starterScreen.classList.contains("hidden")) renderStarter();
       });
 
       onValue(ref(db,"rooms"),s=>{
@@ -739,8 +739,8 @@
           roomsMessages=next;
         }
         renderRooms();
-        try{renderMessages();}catch(e){}
-        if(currentProfileId&&!currentRoomId)showStarter();else if(starterScreen && !starterScreen.classList.contains("hidden")) renderStarter();
+        renderMessages();
+        if(starterScreen && !starterScreen.classList.contains("hidden")) renderStarter();
       });
 
       onValue(ref(db,"settings/bedtimeLocked"),s=>{
@@ -757,7 +757,7 @@
             lastReadMap[currentRoomId] = Date.now();
             saveJSON(STORAGE_KEYS.lastRead, lastReadMap);
             renderRooms();
-            try{renderMessages();}catch(e){}
+            renderMessages();
           }
         }
       };
@@ -775,7 +775,7 @@
             if(nextKeys.length !== prevKeys.length){
               roomsMessages[currentRoomId] = m;
               renderRooms();
-              try{renderMessages();}catch(e){}
+              renderMessages();
             }
           }).catch(()=>{});
         }
@@ -850,7 +850,7 @@
       const add=document.createElement("button");add.type="button";add.className="profile-tile add-profile-tile";add.innerHTML=`<div class="profile-avatar">+</div><div class="profile-name">Create Profile</div>`;add.onclick=()=>openProfileModal(null);profilesGrid.appendChild(add);
       const me=getProfileById(currentProfileId);
       if(me){mePillAvatar.textContent=me.emoji;mePillAvatar.style.background=me.color;mePillName.textContent=me.name;}
-      renderThemeGrid();renderRooms();try{renderMessages();}catch(e){}renderBedtime();renderParentProfiles();
+      renderThemeGrid();renderRooms();renderMessages();renderBedtime();renderParentProfiles();
     }
 
     function hasUnread(roomId){
@@ -994,10 +994,10 @@
         dList.appendChild(empty);
       }
     }
-    function showStarter(){try{if(currentProfileId){var kcProfile=currentProfileId;starterScreen.classList.add("hidden");var kcTry=function(n){try{if(n>0&&currentRoomId)return;if(currentProfileId!==kcProfile)return;var kcGroups=getMyGroups(kcProfile).map(function(g){return g.id;});var kcIds=kcGroups.slice();var kcMe=getProfileById(kcProfile);if(kcMe)getMyContacts(kcMe).forEach(function(cid){kcIds.push(getDmRoomId(kcProfile,cid));});var kcLast=null;try{kcLast=localStorage.getItem("kidchat-last-chat-"+kcProfile);}catch(e){}if(kcLast&&kcIds.indexOf(kcLast)>=0){showApp();openRoom(kcLast);return;}if(kcIds.length&&(kcGroups.length||!kcLast||kcLast.indexOf("dm_")===0||n>=80)){showApp();openRoom(kcGroups[0]||kcIds[0]);return;}if(n<480){setTimeout(function(){kcTry(n+1);},250);return;}starterScreen.classList.add("hidden");loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");try{headerRoomTitle.textContent="Loading your chat\u2026";}catch(_){}setTimeout(function(){kcTry(0);},1000);}catch(e){setTimeout(function(){kcTry(n+1);},500);}};kcTry(0);return;}catch(e){}}
+    function showStarter(){try{if(currentProfileId){var kcProfile=currentProfileId;starterScreen.classList.add("hidden");var kcTry=function(n){try{if(currentProfileId!==kcProfile)return;var kcGroups=getMyGroups(kcProfile).map(function(g){return g.id;});var kcIds=kcGroups.slice();var kcMe=getProfileById(kcProfile);if(kcMe)getMyContacts(kcMe).forEach(function(cid){kcIds.push(getDmRoomId(kcProfile,cid));});var kcLast=null;try{kcLast=localStorage.getItem("kidchat-last-chat-"+kcProfile);}catch(e){}if(kcLast&&kcIds.indexOf(kcLast)>=0){showApp();openRoom(kcLast);return;}if(kcIds.length&&(kcGroups.length||n>=20)){showApp();openRoom(kcGroups[0]||kcIds[0]);return;}if(n<48){setTimeout(function(){kcTry(n+1);},250);return;}loginScreen.classList.add("hidden");appScreen.classList.add("hidden");starterScreen.classList.remove("hidden");renderStarter();}catch(e){}};kcTry(0);return;}catch(e){}}
     function showApp(){loginScreen.classList.add("hidden");starterScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderAll();}
     function showLogin(){appScreen.classList.add("hidden");starterScreen.classList.add("hidden");loginScreen.classList.remove("hidden");closeDrawer();renderAll();}
-    function openRoom(id){currentRoomId=id;try{if(currentProfileId)localStorage.setItem("kidchat-last-chat-"+currentProfileId,id);}catch(e){}unreadTotalCount=0;updateTitleBadge();lastReadMap[id]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);closeDrawer();starterScreen.classList.add("hidden");loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderRooms();try{renderMessages();}catch(e){}}
+    function openRoom(id){currentRoomId=id;try{if(currentProfileId)localStorage.setItem("kidchat-last-chat-"+currentProfileId,id);}catch(e){}unreadTotalCount=0;updateTitleBadge();lastReadMap[id]=Date.now();saveJSON(STORAGE_KEYS.lastRead,lastReadMap);closeDrawer();starterScreen.classList.add("hidden");loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");renderRooms();renderMessages();}
     function openDrawer(){sidebar.classList.add("open");drawerBackdrop.classList.remove("hidden");}
     function closeDrawer(){sidebar.classList.remove("open");drawerBackdrop.classList.add("hidden");}
 
@@ -1100,7 +1100,7 @@
         }else{
           msg.id=`demo_${Date.now()}_${Math.random().toString(36).slice(2,6)}`;seenMessageIds.add(msg.id);
           roomsMessages[currentRoomId]=roomsMessages[currentRoomId]||{};roomsMessages[currentRoomId][msg.id]=msg;
-          saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);try{renderMessages();}catch(e){}
+          saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();
         }
         showToast("Sent! 📎");return true;
       }catch(err){showToast(err.message||"Upload failed.");return false;}
@@ -1118,7 +1118,7 @@
       }else{
         msg.id=`demo_${Date.now()}_${Math.random().toString(36).slice(2,6)}`;seenMessageIds.add(msg.id);
         roomsMessages[currentRoomId]=roomsMessages[currentRoomId]||{};roomsMessages[currentRoomId][msg.id]=msg;
-        saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);try{renderMessages();}catch(e){}
+        saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();
       }
     }
 
@@ -1191,7 +1191,7 @@
     $("close-parent-modal").onclick=()=>parentModal.classList.add("hidden");
     $("toggle-bedtime-btn").onclick=async()=>{const next=!bedtimeLocked;if(isFirebaseConfigured&&db)await set(ref(db,"settings/bedtimeLocked"),next);else{bedtimeLocked=next;saveJSON(STORAGE_KEYS.demoBedtime,next);renderBedtime();}};
     $("save-parent-pin-btn").onclick=async()=>{const v=$("new-parent-pin-input").value.trim();if(!/^\d{4,8}$/.test(v)||v==="1234")return showToast("Enter 4-8 digits, not 1234.");localStorage.setItem(STORAGE_KEYS.parentPin,await hashPin(v));$("new-parent-pin-input").value="";showToast("Parent PIN updated!");};
-    $("clear-room-btn").onclick=async()=>{if(isFirebaseConfigured&&db)await remove(ref(db,`rooms/${currentRoomId}/messages`));else{roomsMessages[currentRoomId]={};saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);try{renderMessages();}catch(e){}}showToast("Room cleared.");};
+    $("clear-room-btn").onclick=async()=>{if(isFirebaseConfigured&&db)await remove(ref(db,`rooms/${currentRoomId}/messages`));else{roomsMessages[currentRoomId]={};saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}showToast("Room cleared.");};
         $("attach-btn").onclick=()=>{if(bedtimeLocked)return showToast("🌙 Bedtime Lock is ON!");$("file-input").click();};
     $("file-input").onchange=(e)=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)sendAttachment(f);};
     $("cancel-upload-btn").onclick=()=>{if(activeUploadXhr)activeUploadXhr.abort();};
@@ -1202,7 +1202,7 @@
       const mediaIds=Object.entries(map).filter(([,m])=>m&&(m.fileUrl||m.mediaUrl)).map(([id])=>id);
       if(!mediaIds.length)return showToast("No media in this room.");
       if(isFirebaseConfigured&&db){await Promise.all(mediaIds.map(id=>remove(ref(db,`rooms/${currentRoomId}/messages/${id}`))));}
-      else{mediaIds.forEach(id=>delete map[id]);saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);try{renderMessages();}catch(e){}}
+      else{mediaIds.forEach(id=>delete map[id]);saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();}
       showToast(`Removed ${mediaIds.length} media item(s).`);
     };
     $("clear-all-btn").onclick=async()=>{
@@ -1218,7 +1218,7 @@
         for(const rId of Object.keys(roomsMessages)){
           if(allowed.has(rId)) roomsMessages[rId]={};
         }
-        saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);try{renderMessages();}catch(e){}
+        saveJSON(STORAGE_KEYS.demoRooms,roomsMessages);renderMessages();
       }
       showToast("Cleared Family & your contacts' chats.");
     };
@@ -1620,7 +1620,7 @@
       if(currentRoomId===getDmRoomId(me.id,cid)) currentRoomId=FAMILY_ROOM_ID;
       renderContactsModal();
       renderRooms();
-      try{renderMessages();}catch(e){}
+      renderMessages();
       showToast("Contact removed.");
     }
     $("manage-contacts-btn").onclick=()=>{ $("add-contact-error").classList.add("hidden"); $("add-contact-input").value=""; renderContactsModal(); $("contacts-modal").classList.remove("hidden"); };
