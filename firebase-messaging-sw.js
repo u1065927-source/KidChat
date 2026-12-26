@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-const CACHE_NAME = "kidchat-sw-v28";
+const CACHE_NAME = "kidchat-sw-v29";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -25,7 +25,7 @@ self.addEventListener("message", (event) => {
   }
 });
 
-self.addEventListener("fetch", () => {});
+self.addEventListener("fetch", (event) => { if (event.request.mode !== "navigate") return; event.respondWith(fetch(event.request, { cache: "no-store" }).then((response) => { const copy = response.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {}); return response; }).catch(() => caches.match(event.request, { ignoreSearch: true }))); });
 
 self.addEventListener("push", (event) => {
   if (!event.data) return;
