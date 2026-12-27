@@ -32,9 +32,7 @@
       "$setting": {
         ".write": "auth != null && (auth.token.profileId == null || auth.token.role === 'parent' || auth.token.role === 'adult' || ($setting === 'lisaGate' && auth.token.profileId === 'lisa_o740'))"
       },
-      "bedtimeLocked": {
-        ".validate": "newData.isBoolean()"
-      }
+      "bedtimeLocked": { ".validate": "newData.isBoolean()" }
     },
     "calls": {
       ".read": "auth != null",
@@ -43,10 +41,12 @@
       }
     },
     "fcmTokens": {
-      ".read": "auth != null",
-      "$profileId": { ".write": "auth != null" }
+      "$profileId": {
+        ".read": "auth != null && (auth.token.profileId == null || auth.token.profileId === $profileId)",
+        ".write": "auth != null && (auth.token.profileId == null || auth.token.profileId === $profileId)"
+      }
     },
-    "families": { ".read": "auth != null", ".write": "auth != null" },
+    "families": { ".read": false, ".write": false },
     "countdowns": { ".read": "auth != null", ".write": "auth != null" },
     "invites": { ".read": "auth != null", ".write": "auth != null" },
     "accounts": {
@@ -60,20 +60,12 @@
     "contacts": {
       ".read": "auth != null",
       ".write": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult')",
-      "$me": {
-        "$other": {
-          ".write": "auth != null && (auth.token.profileId == null || auth.token.profileId === $me || auth.token.profileId === $other || auth.token.role === 'parent' || auth.token.role === 'adult')"
-        }
-      }
+      "$me": { "$other": { ".write": "auth != null && (auth.token.profileId == null || auth.token.profileId === $me || auth.token.profileId === $other || auth.token.role === 'parent' || auth.token.role === 'adult')" } }
     },
     "parentalLinks": {
       ".read": "auth != null",
       ".write": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult')",
-      "$parentId": {
-        "$childId": {
-          ".write": "auth != null && (auth.token.profileId == null || auth.token.profileId === $parentId || auth.token.role === 'parent' || auth.token.role === 'adult')"
-        }
-      }
+      "$parentId": { "$childId": { ".write": "auth != null && (auth.token.profileId == null || auth.token.profileId === $parentId || auth.token.role === 'parent' || auth.token.role === 'adult')" } }
     },
     "contactRequests": {
       ".read": "auth != null",
@@ -85,9 +77,7 @@
     "sparklebrush": {
       ".read": "auth != null",
       ".write": "auth != null",
-      "profiles": {
-        "$uid": { ".write": "auth != null && auth.uid === $uid" }
-      }
+      "profiles": { "$uid": { ".write": "auth != null && auth.uid === $uid" } }
     }
   }
 }
