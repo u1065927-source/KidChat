@@ -47,7 +47,7 @@
       }
     },
     "families": { ".read": false, ".write": false },
-    "countdowns": { ".read": "auth != null", ".write": "auth != null" },
+    "countdowns": { "$cdId": { ".read": "auth != null && (auth.token.profileId == null || auth.token.role === 'parent' || data.child('owner').val() === auth.token.profileId || data.child('profileId').val() === auth.token.profileId || data.child('sharedWith').child(auth.token.profileId).val() === true || root.child('countdownShares').child(auth.token.profileId).child($cdId).exists())", ".write": "auth != null && (auth.token.profileId == null || auth.token.role === 'parent' || data.child('owner').val() === auth.token.profileId || data.child('profileId').val() === auth.token.profileId || newData.child('owner').val() === auth.token.profileId || newData.child('profileId').val() === auth.token.profileId)" } }, "countdownShares": { "$profileId": { ".read": "auth != null && (auth.token.profileId == null || auth.token.profileId === $profileId || auth.token.role === 'parent')", "$cdId": { ".write": "auth != null && (auth.token.profileId == null || auth.token.profileId === $profileId || auth.token.role === 'parent' || root.child('countdowns').child($cdId).child('owner').val() === auth.token.profileId)" } } },
     "invites": { ".read": "auth != null", ".write": "auth != null" },
     "accounts": {
       ".read": "auth != null && (auth.token.profileId == null || auth.token.role === 'parent' || auth.token.role === 'adult')",
