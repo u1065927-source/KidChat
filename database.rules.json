@@ -5,14 +5,14 @@
     "profiles": {
       ".read": "auth != null && auth.token.profileId != null",
       "$profileId": {
-        ".write": "auth != null && (auth.token.profileId === $profileId || auth.token.role === 'parent' || auth.token.role === 'adult')",
+        ".write": "auth != null && (auth.token.profileId === $profileId || root.child('parentalLinks').child(auth.token.profileId).child($profileId).val() === true || (auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult')",
         ".validate": "newData.hasChildren(['id','name']) && newData.child('id').val() === $profileId && newData.child('name').isString() && newData.child('name').val().length <= 40"
       }
     },
     "groups": {
       ".read": "auth != null && auth.token.profileId != null",
       "$groupId": {
-        ".write": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult' || $groupId.beginsWith('__') || data.child('memberMap').child(auth.token.profileId).val() === true || newData.child('memberMap').child(auth.token.profileId).val() === true || data.child('createdBy').val() === auth.token.profileId || newData.child('createdBy').val() === auth.token.profileId)",
+        ".write": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult' || $groupId.beginsWith('__') || data.child('memberMap').child(auth.token.profileId).val() === true || newData.child('memberMap').child(auth.token.profileId).val() === true || data.child('createdBy').val() === auth.token.profileId || newData.child('createdBy').val() === auth.token.profileId)",
         ".validate": "$groupId.beginsWith('__') || !newData.exists() || (newData.hasChild('members') && (!data.exists() || !data.hasChild('createdBy') || data.child('createdBy').val() === newData.child('createdBy').val()))"
       }
     },
@@ -29,7 +29,7 @@
     },
     "settings": { "parentPinHash": { ".read": false, ".write": "auth != null && (auth.token.profileId === 'dad' || auth.token.profileId === 'mum')", ".validate": "newData.isString() && newData.val().length === 64" },
       "$setting": { ".read": "auth != null && auth.token.profileId != null && $setting !== 'parentPinHash'",
-        ".write": "auth != null && $setting !== 'parentPinHash' && (auth.token.role === 'parent' || auth.token.role === 'adult' || ($setting === 'lisaGate' && auth.token.profileId === 'lisa_o740'))"
+        ".write": "auth != null && $setting !== 'parentPinHash' && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult' || ($setting === 'lisaGate' && auth.token.profileId === 'lisa_o740'))"
       },
       "bedtimeLocked": { ".read": "auth != null && auth.token.profileId != null", ".validate": "newData.isBoolean()" }
     },
@@ -46,30 +46,30 @@
       }
     },
     "families": { ".read": false, ".write": false },
-    "countdowns": { "$cdId": { ".read": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult' || data.child('owner').val() === auth.token.profileId || data.child('profileId').val() === auth.token.profileId || data.child('sharedWith').child(auth.token.profileId).val() === true || root.child('countdownShares').child(auth.token.profileId).child($cdId).exists())", ".write": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult' || data.child('owner').val() === auth.token.profileId || data.child('profileId').val() === auth.token.profileId || newData.child('owner').val() === auth.token.profileId || newData.child('profileId').val() === auth.token.profileId)" } }, "countdownShares": { "$profileId": { ".read": "auth != null && (auth.token.profileId === $profileId || auth.token.role === 'parent' || auth.token.role === 'adult')", "$cdId": { ".write": "auth != null && (auth.token.profileId === $profileId || auth.token.role === 'parent' || auth.token.role === 'adult' || root.child('countdowns').child($cdId).child('owner').val() === auth.token.profileId)" } } },
+    "countdowns": { "$cdId": { ".read": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult' || data.child('owner').val() === auth.token.profileId || data.child('profileId').val() === auth.token.profileId || data.child('sharedWith').child(auth.token.profileId).val() === true || root.child('countdownShares').child(auth.token.profileId).child($cdId).exists())", ".write": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult' || data.child('owner').val() === auth.token.profileId || data.child('profileId').val() === auth.token.profileId || newData.child('owner').val() === auth.token.profileId || newData.child('profileId').val() === auth.token.profileId)" } }, "countdownShares": { "$profileId": { ".read": "auth != null && (auth.token.profileId === $profileId || root.child('parentalLinks').child(auth.token.profileId).child($profileId).val() === true || (auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult')", "$cdId": { ".write": "auth != null && (auth.token.profileId === $profileId || root.child('parentalLinks').child(auth.token.profileId).child($profileId).val() === true || (auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult' || root.child('countdowns').child($cdId).child('owner').val() === auth.token.profileId)" } } },
     "invites": { ".read": false, ".write": false },
     "accounts": {
-      ".read": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult')",
-      ".write": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult')"
+      ".read": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult')",
+      ".write": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult')"
     },
     "accountsMeta": {
-      ".read": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult')",
-      ".write": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult')"
+      ".read": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult')",
+      ".write": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult')"
     },
     "contacts": {
       ".read": "auth != null && auth.token.profileId != null",
-      ".write": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult')",
-      "$me": { "$other": { ".write": "auth != null && (auth.token.profileId === $me || auth.token.profileId === $other || auth.token.role === 'parent' || auth.token.role === 'adult')" } }
+      ".write": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult')",
+      "$me": { "$other": { ".write": "auth != null && (auth.token.profileId === $me || auth.token.profileId === $other || root.child('parentalLinks').child(auth.token.profileId).child($me).val() === true || root.child('parentalLinks').child(auth.token.profileId).child($other).val() === true || (auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult')" } }
     },
     "parentalLinks": {
       ".read": "auth != null && auth.token.profileId != null",
-      ".write": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult')",
-      "$parentId": { "$childId": { ".write": "auth != null && (auth.token.profileId === $parentId || auth.token.role === 'parent' || auth.token.role === 'adult')" } }
+      ".write": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult')",
+      "$parentId": { "$childId": { ".write": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult')" } }
     },
     "contactRequests": {
       ".read": "auth != null && auth.token.profileId != null",
       "$reqId": {
-        ".write": "auth != null && (auth.token.role === 'parent' || auth.token.role === 'adult' || (newData.exists() && newData.child('from').val() === auth.token.profileId) || (data.exists() && (data.child('from').val() === auth.token.profileId || data.child('to').val() === auth.token.profileId)))",
+        ".write": "auth != null && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult' || (newData.exists() && newData.child('from').val() === auth.token.profileId) || (data.exists() && (data.child('from').val() === auth.token.profileId || data.child('to').val() === auth.token.profileId || root.child('parentalLinks').child(auth.token.profileId).child(data.child('from').val()).val() === true || root.child('parentalLinks').child(auth.token.profileId).child(data.child('to').val()).val() === true)))",
         ".validate": "newData.hasChildren(['from','to','status'])"
       }
     },
