@@ -29,9 +29,9 @@
     },
     "settings": { "parentPinHash": { ".read": false, ".write": "auth != null && (auth.token.profileId === 'dad' || auth.token.profileId === 'mum')", ".validate": "newData.isString() && newData.val().length === 64" },
       "$setting": { ".read": "auth != null && auth.token.profileId != null && $setting !== 'parentPinHash'",
-        ".write": "auth != null && $setting !== 'parentPinHash' && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult' || ($setting === 'lisaGate' && auth.token.profileId === 'lisa_o740'))"
+        ".write": "auth != null && $setting !== 'parentPinHash' && $setting !== 'bedtime' && $setting !== 'bedtimeLocked' && ((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') || auth.token.role === 'adult' || ($setting === 'lisaGate' && auth.token.profileId === 'lisa_o740'))"
       },
-      "bedtimeLocked": { ".read": "auth != null && auth.token.profileId != null", ".validate": "newData.isBoolean()" }
+      "bedtime":{".read":"auth != null && auth.token.profileId != null","$childId":{".write":"auth != null && auth.token.profileId != null && (((auth.token.profileId === 'dad' || auth.token.profileId === 'mum') && ($childId === 'josh' || $childId === 'lilah')) || root.child('parentalLinks').child(auth.token.profileId).child($childId).val() === true)",".validate":"newData.isBoolean()"}},"bedtimeLocked": { ".read": "auth != null && auth.token.profileId != null", ".validate": "newData.isBoolean()" }
     },
     "calls": {
       ".read": "auth != null && auth.token.profileId != null",
