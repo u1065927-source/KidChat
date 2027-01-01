@@ -490,7 +490,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getDatabase, ref, onValue, off, push as fbPush, set as fbSet, remove as fbRemove, get, onDisconnect, goOffline, goOnline } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
+    import { getMessaging, getToken, deleteToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 
     const firebaseConfig = { apiKey:"AIzaSyBgMz04BzFX4DERHsAGqKW0gcu9X3EvgfI", authDomain:"kidchat-fc8ea.firebaseapp.com", databaseURL:"https://kidchat-fc8ea-default-rtdb.europe-west1.firebasedatabase.app", projectId:"kidchat-fc8ea", storageBucket:"kidchat-fc8ea.firebasestorage.app", messagingSenderId:"46220994377", appId:"1:46220994377:web:5ac331bb8e108cbf5edc98" };
     const CLOUDINARY_CLOUD_NAME = "k2rurqno";
@@ -794,7 +794,7 @@
       if(!currentProfileId&&ok){
         currentProfileId=saved;try{window.kcForceTokenRefresh&&window.kcForceTokenRefresh("restore-login");}catch(e){}try{window.kcDiag&&window.kcDiag();}catch(e){}
         applyTheme(getThemeForProfile(saved),false,false);
-        if(pushEnabled&&isFirebaseConfigured)registerPush();
+        if(isFirebaseConfigured&&(pushEnabled||('Notification' in window&&Notification.permission==='granted')))registerPush();
         setTimeout(function(){try{if(!window.__kcPushSetupDone){window.__kcPushSetupDone=true;try{window.__kcCountdownLoad&&window.__kcCountdownLoad();}catch(e){}setupPushDuringSetup(saved).then(function(r){if(r!=="registered"&&r!=="off"&&r!=="denied")ensureNotifsOnByDefault();}).catch(function(){});}else{ensureNotifsOnByDefault();}}catch(e){}},1500);registerDevice(saved);setTimeout(kcMaybeBackfillFamily,3000);const qRoom=new URLSearchParams(location.search).get("callRoom");
         if(qRoom){ currentRoomId=qRoom; showApp(); openRoom(qRoom); }
         else { showStarter(); }
@@ -823,7 +823,7 @@
       if(!isFirebaseConfigured||!messaging||!(profileIdOverride||currentProfileId)||!("serviceWorker" in navigator)||!isVapidConfigured()){if(fromToggle)showToast("Push setup problem: "+(!currentProfileId?"no profile signed in":!messaging?"messaging unavailable (browser or app not installed?)":!("serviceWorker" in navigator)?"service workers unsupported":!isVapidConfigured()?"VAPID key missing":"Firebase not configured"));return;}
       try{
         const reg=await window.registerKidChatSW();
-        const token=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+        try{if(localStorage.getItem('kcPushBuild')!=='v104'){await deleteToken(messaging);localStorage.setItem('kcPushBuild','v104');}}catch(e){}const token=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
         if(token&&(token!==lastPushToken||profileIdOverride)){lastPushToken=token;let devId=localStorage.getItem("kidchat_device_id_v1");if(!devId){devId="dev_"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem("kidchat_device_id_v1",devId);}await set(ref(db,`fcmTokens/${profileIdOverride||currentProfileId}/${devId}`),token);try{const snap=await get(ref(db,`fcmTokens/${profileIdOverride||currentProfileId}`));const all=snap.val()||{};await Promise.all(Object.keys(all).filter(k=>k!==devId&&!k.startsWith("dev_")).map(k=>remove(ref(db,`fcmTokens/${profileIdOverride||currentProfileId}/${k}`))));}catch(e){}void 0;return "registered";}
       }catch(e){try{showToast("Push setup problem: "+(e&&e.message?e.message:e));}catch(_){}return "failed";}
     }
@@ -1762,4 +1762,3 @@ function startStory(){if(esStarted)return;esStarted=true;try{buildStoryUI();subs
 </body>
 </html>
 
-<script>/*kc-v104-push-refresh: FCM showed sends with 0 received; tokens in DB are stale. Force a fresh token once per build on every device that already granted notification permission, without clearing site data.*/(function(){var done=false,tries=0;function prof(){try{return (typeof currentProfileId!=='undefined'&&currentProfileId)||localStorage.getItem('kidchat_active_profile_v1')||'';}catch(e){return '';}}async function go(){if(done||tries>=8)return;if(!('Notification' in window)||Notification.permission!=='granted')return;var p=prof();if(!p)return;try{if(localStorage.getItem('kcPushBuild')==='v104'){done=true;return;}}catch(e){}tries++;try{if(typeof setupPushDuringSetup==='function')await setupPushDuringSetup(p);else if(typeof registerPush==='function')await registerPush();done=true;try{localStorage.setItem('kcPushBuild','v104');}catch(e){}}catch(e){try{console.warn('v104 push refresh failed',e);}catch(_){}}}setTimeout(go,3000);var iv=setInterval(function(){go();if(done||tries>=8)clearInterval(iv);},15000);document.addEventListener('visibilitychange',function(){if(!document.hidden)go();});})();</script>
