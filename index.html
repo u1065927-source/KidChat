@@ -1927,3 +1927,32 @@ apply();[300,1000,2000,4000].forEach(function(ms){setTimeout(apply,ms);});
 try{var sb=document.querySelector('.sidebar');if(sb)new MutationObserver(function(){apply();}).observe(sb,{childList:true,subtree:true});}catch(e){}
 })();
 </script>
+
+<style id="kc-v116b">
+#countdown-strip .cd-card{position:relative!important}
+.modal-card .btn-primary{position:static!important}
+#save-profile-btn{position:sticky!important;bottom:12px!important;z-index:55!important}
+@media (min-width:821px){.sidebar #close-drawer-btn{display:none!important}}
+@media (max-width:820px){.sidebar #close-drawer-btn{display:inline-flex!important}}
+</style>
+<script id="kc-v116b-js">
+(function(){
+var started=Date.now(),pending=false,suppressing=false;
+function hasProfile(){try{var s=localStorage.getItem('kidchat_active_profile_v1');if(s&&s!=='null'&&s.length>2)return true;}catch(e){}var app=document.getElementById('app-screen');return !!(app&&!app.classList.contains('hidden')&&getComputedStyle(app).display!=='none');}
+function watch(){
+ var toast=document.getElementById('toast');if(!toast){setTimeout(watch,300);return;}
+ new MutationObserver(function(){
+  if(suppressing)return;
+  var m=toast.textContent||'';
+  if(!/no profile/i.test(m)||toast.classList.contains('hidden'))return;
+  if(hasProfile()||Date.now()-started<=15000){
+   suppressing=true;toast.classList.add('hidden');toast.textContent='';suppressing=false;
+   if(hasProfile()||pending)return;pending=true;
+   var deadline=started+12000;
+   (function check(){if(hasProfile()){pending=false;return;}if(Date.now()>=deadline){pending=false;suppressing=true;toast.textContent=m;toast.classList.remove('hidden');suppressing=false;setTimeout(function(){toast.classList.add('hidden');},4500);return;}setTimeout(check,500);})();
+  }
+ }).observe(toast,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['class']});
+}
+watch();
+})();
+</script>
