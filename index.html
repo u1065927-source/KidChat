@@ -1998,3 +1998,39 @@ function init(){cleanInline();bindScroll();watchMessages();}
 init();[300,1000,2500,5000].forEach(function(ms){setTimeout(init,ms);});
 })();
 </script>
+<!-- kc-v117b game invite push + selector fixes -->
+<style id="kc-v117b">
+#group-room-list{flex:0 1 auto!important;max-height:38dvh!important;min-height:0!important;overflow-y:auto!important}
+#dm-room-list{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important}
+.messages-area .msg-row{content-visibility:auto;contain-intrinsic-size:auto 64px}
+.msg-row.kc-old{display:none!important}
+#kc-game-invite-banner{position:relative;z-index:30}
+.kc-g-badge{position:relative;z-index:2}
+</style>
+<script id="kc-v117b-js">
+(function(){
+if(window.__kc117b)return;window.__kc117b=true;
+function myName(){try{var p=(typeof getProfileById==='function')?getProfileById(currentProfileId):null;if(p&&p.name)return p.name;}catch(e){}try{return (profiles&&profiles[currentProfileId]&&profiles[currentProfileId].name)||'Someone';}catch(e){return 'Someone';}}
+function announce(text){
+try{if(typeof sendMessage!=='function'||!currentRoomId)return;}catch(e){return;}
+var key='kc117-announce:'+currentRoomId+':'+text;var now=Date.now();
+try{var last=+sessionStorage.getItem(key)||0;if(now-last<120000)return;sessionStorage.setItem(key,String(now));}catch(e){}
+setTimeout(function(){try{sendMessage(text);}catch(e){}},650);
+}
+document.addEventListener('click',function(e){
+var btn=e.target.closest&&e.target.closest('[data-act="create"],[data-act="join"]');
+if(!btn)return;
+if(btn.getAttribute('data-act')==='create'){
+var card=btn.closest('.kc-g-card');var name=card&&card.querySelector('b')?card.querySelector('b').textContent.trim():'a game';
+announce('🎮 '+myName()+' wants to play '+name+'! Tap 🎮 Games to join.');
+}else{
+announce('🙋 '+myName()+' wants to join the game! Host, tap 🎮 Games to start.');
+}
+},true);
+var capQueued=false,capSig='';
+function cap(){capQueued=false;var box=document.getElementById('messages-area');if(!box)return;var rows=box.querySelectorAll(':scope > .msg-row');if(rows.length<=140)return;var sig=rows.length+'|'+(rows[rows.length-1].textContent||'').slice(0,40);if(sig===capSig&&box.querySelector('#kc-show-earlier'))return;capSig=sig;var near=box.scrollHeight-box.scrollTop-box.clientHeight<500;var hide=rows.length-120;for(var i=0;i<hide;i++)rows[i].classList.add('kc-old');var b=document.createElement('button');b.id='kc-show-earlier';b.type='button';b.textContent='Show earlier messages';b.addEventListener('click',function(){var h=box.querySelectorAll('.msg-row.kc-old');var n=Math.min(60,h.length);for(var j=h.length-n;j<h.length;j++)h[j].classList.remove('kc-old');if(h.length-n<=0)b.remove();else b.textContent='Show earlier messages ('+(h.length-n)+' more)';});box.insertBefore(b,box.firstChild);if(near)box.scrollTop=box.scrollHeight;}
+function watch(){var box=document.getElementById('messages-area');if(!box||box.__kc117b)return;box.__kc117b=true;new MutationObserver(function(){if(!capQueued){capQueued=true;requestAnimationFrame(cap);}}).observe(box,{childList:true});cap();
+document.querySelectorAll('.sidebar .room-list').forEach(function(rl){if(rl.__kc117b)return;rl.__kc117b=true;var saved=0,at=0;rl.addEventListener('scroll',function(){saved=rl.scrollTop;at=Date.now();},{passive:true});new MutationObserver(function(){requestAnimationFrame(function(){if(saved>0&&rl.scrollTop===0&&Date.now()-at<4000&&rl.scrollHeight>rl.clientHeight)rl.scrollTop=Math.min(saved,rl.scrollHeight-rl.clientHeight);});}).observe(rl,{childList:true});});}
+watch();[500,1500,3500].forEach(function(ms){setTimeout(watch,ms);});
+})();
+</script>
