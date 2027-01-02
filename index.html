@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>KidChat</title><script>window.KC_BUILD="v116";window.KC_BUILD_LABEL="Build "+window.KC_BUILD;window.__kcSplashStart=Date.now();window.__kcPaintBuild=function(){document.querySelectorAll("[data-kc-build]").forEach(function(e){e.textContent=window.KC_BUILD_LABEL});var ls=document.getElementById("login-screen");if(ls)ls.style.setProperty("background","radial-gradient(120% 90% at 18% 0%,#1C2447 0%,#0B0F1E 52%,#060913 100%)","important");var sub=document.querySelector(".login-subtitle");if(sub&&!document.querySelector(".kc-login-routes")){var p=document.createElement("p");p.className="kc-login-routes";p.textContent="Tap your name and enter your code to sign in. New device? Use \u201CI have a code\u201D below and enter your family link code to join.";sub.after(p);}};document.addEventListener("DOMContentLoaded",function(){window.__kcPaintBuild();var s=document.getElementById("kc-splash");if(!s)return;var guard=false;new MutationObserver(function(){if(guard||!s.classList.contains("hide"))return;var left=1400-(Date.now()-window.__kcSplashStart);if(left<=0)return;guard=true;s.classList.remove("hide");setTimeout(function(){guard=false;s.classList.add("hide")},left)}).observe(s,{attributes:true,attributeFilter:["class"]})});</script><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>KidChat</title><script>window.KC_BUILD="v117";window.KC_BUILD_LABEL="Build "+window.KC_BUILD;window.__kcSplashStart=Date.now();window.__kcPaintBuild=function(){document.querySelectorAll("[data-kc-build]").forEach(function(e){e.textContent=window.KC_BUILD_LABEL});var ls=document.getElementById("login-screen");if(ls)ls.style.setProperty("background","radial-gradient(120% 90% at 18% 0%,#1C2447 0%,#0B0F1E 52%,#060913 100%)","important");var sub=document.querySelector(".login-subtitle");if(sub&&!document.querySelector(".kc-login-routes")){var p=document.createElement("p");p.className="kc-login-routes";p.textContent="Tap your name and enter your code to sign in. New device? Use \u201CI have a code\u201D below and enter your family link code to join.";sub.after(p);}};document.addEventListener("DOMContentLoaded",function(){window.__kcPaintBuild();var s=document.getElementById("kc-splash");if(!s)return;var guard=false;new MutationObserver(function(){if(guard||!s.classList.contains("hide"))return;var left=1400-(Date.now()-window.__kcSplashStart);if(left<=0)return;guard=true;s.classList.remove("hide");setTimeout(function(){guard=false;s.classList.add("hide")},left)}).observe(s,{attributes:true,attributeFilter:["class"]})});</script><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta name="theme-color" content="#4F46E5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -1954,5 +1954,47 @@ function watch(){
  }).observe(toast,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['class']});
 }
 watch();
+})();
+</script>
+<!-- kc-v117 --><style id="kc-v117">
+.sidebar{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;min-height:0!important;touch-action:pan-y}
+.sidebar>*{flex:0 0 auto;min-width:0;max-width:100%}
+.sidebar .room-list{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;position:relative;z-index:1}
+.sidebar .room-list>*{flex:0 0 auto}
+.room-item,.cd-card,#countdown-strip{touch-action:pan-y!important;-webkit-tap-highlight-color:transparent}
+.room-item{content-visibility:auto;contain-intrinsic-size:auto 56px}
+.room-item.kc-pressed{outline:3px solid rgba(255,255,255,.75);outline-offset:-3px}
+#countdown-strip{flex:0 1 auto!important;min-height:0!important;max-height:34dvh;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.cd-card{max-width:100%!important;box-sizing:border-box!important;overflow:hidden!important;flex-wrap:wrap!important}
+.cd-card *{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+.cd-title,.cd-date,.cd-sleeps,.cd-when,.cd-card p,.cd-card span{white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+.cd-card.kc-expanded{max-height:min(46dvh,380px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;touch-action:pan-y!important;-webkit-overflow-scrolling:touch}
+.cd-card.kc-expanded .cd-date{max-width:100%!important}
+.cd-card img{height:auto!important;object-fit:contain}
+.messages .msg{content-visibility:auto;contain-intrinsic-size:auto 64px}
+.msg.kc-old{display:none!important}
+#kc-show-earlier{display:block;margin:8px auto;padding:8px 16px;border:0;border-radius:999px;font:inherit;font-weight:700;cursor:pointer}
+@media(pointer:coarse){.msg,.room-item,.cd-card{animation:none!important;transition:none!important}.sidebar,.chat-header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@media(max-width:820px){#countdown-strip{max-height:28dvh}.cd-card.kc-expanded{max-height:40dvh!important}.sidebar.open{transform:translateX(0)!important}}
+@media(prefers-reduced-motion:reduce){.msg,.room-item,.cd-card{animation:none!important;transition:none!important}}
+</style>
+<script id="kc-v117-js">
+(function(){
+if(window.__kc117)return;window.__kc117=true;
+var savedScroll=0,lastScrollAt=0,drag=null,suppressClickUntil=0,capQueued=false,capSig='';
+function roomList(){return document.querySelector('.sidebar .room-list');}
+function cleanInline(){var rl=roomList();if(rl){['flex','overflow','overflow-y','max-height','height'].forEach(function(p){if(rl.style.getPropertyValue(p))rl.style.removeProperty(p);});}var s=document.getElementById('countdown-strip');if(s){['position','top','z-index'].forEach(function(p){if(s.style.getPropertyValue(p))s.style.removeProperty(p);});}}
+function bindScroll(){var rl=roomList();if(rl&&!rl.__kc117){rl.__kc117=true;rl.addEventListener('scroll',function(){savedScroll=rl.scrollTop;lastScrollAt=Date.now();},{passive:true});
+new MutationObserver(function(){requestAnimationFrame(function(){cleanInline();var r=roomList();if(r&&savedScroll>0&&r.scrollTop===0&&Date.now()-lastScrollAt<4000&&r.scrollHeight>r.clientHeight)r.scrollTop=Math.min(savedScroll,r.scrollHeight-r.clientHeight);});}).observe(rl,{childList:true,subtree:false});}}
+document.addEventListener('pointerdown',function(e){var sc=e.target.closest&&e.target.closest('.sidebar .room-list,#countdown-strip,.cd-card.kc-expanded');if(!sc)return;drag={sc:sc,y:e.clientY,top:sc.scrollTop,type:e.pointerType,moved:0};var item=e.target.closest&&e.target.closest('.room-item');if(item){item.classList.add('kc-pressed');setTimeout(function(){item.classList.remove('kc-pressed');},450);}},{capture:true,passive:true});
+document.addEventListener('pointermove',function(e){if(!drag)return;var dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.abs(dy));if(drag.type==='mouse'&&drag.moved>6){drag.sc.scrollTop=drag.top-dy;e.preventDefault();}},{capture:true,passive:false});
+function endDrag(){if(drag&&drag.moved>10)suppressClickUntil=Date.now()+400;drag=null;}
+document.addEventListener('pointerup',endDrag,{capture:true,passive:true});
+document.addEventListener('pointercancel',endDrag,{capture:true,passive:true});
+document.addEventListener('click',function(e){if(Date.now()<suppressClickUntil&&e.target.closest&&e.target.closest('.sidebar')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();suppressClickUntil=0;}},{capture:true});
+function capMessages(){capQueued=false;var box=document.getElementById('messages');if(!box)return;var msgs=box.querySelectorAll(':scope > .msg');if(msgs.length<=140)return;var sig=msgs.length+'|'+(msgs[0].textContent||'').slice(0,40)+'|'+(msgs[msgs.length-1].textContent||'').slice(0,40);if(sig===capSig&&box.querySelector('#kc-show-earlier'))return;capSig=sig;var nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<500;var hide=msgs.length-120;for(var i=0;i<hide;i++)msgs[i].classList.add('kc-old');var btn=document.createElement('button');btn.id='kc-show-earlier';btn.type='button';btn.textContent='Show earlier messages';btn.addEventListener('click',function(){var hidden=box.querySelectorAll('.msg.kc-old');var n=Math.min(60,hidden.length);for(var j=hidden.length-n;j<hidden.length;j++)hidden[j].classList.remove('kc-old');if(hidden.length-n<=0)btn.remove();else btn.textContent='Show earlier messages ('+(hidden.length-n)+' more)';});box.insertBefore(btn,box.firstChild);if(nearBottom)box.scrollTop=box.scrollHeight;}
+function watchMessages(){var box=document.getElementById('messages');if(!box||box.__kc117)return;box.__kc117=true;new MutationObserver(function(){if(!capQueued){capQueued=true;requestAnimationFrame(capMessages);}}).observe(box,{childList:true,subtree:false});capMessages();}
+function init(){cleanInline();bindScroll();watchMessages();}
+init();[300,1000,2500,5000].forEach(function(ms){setTimeout(init,ms);});
 })();
 </script>
