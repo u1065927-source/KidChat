@@ -1815,7 +1815,7 @@ function render(title,body,buttons){
  var o=document.getElementById('kc-n-open');if(o)o.onclick=function(){window.open(location.href,'_blank');};
  var a=document.getElementById('kc-n-allow');if(a)a.onclick=requestNow;
  var t=document.getElementById('kc-n-test');if(t)t.onclick=function(){finishSetup();};
- var n=document.getElementById('kc-n-noprompt');if(n)n.onclick=noPrompt;
+ var n=document.getElementById('kc-n-noprompt');if(n)n.onclick=noPrompt;  var f=document.getElementById('kc-n-off');if(f)f.onclick=function(){try{if(window.kcSetPushEnabled)window.kcSetPushEnabled(false);}catch(e){}D.state='turned-off';render('Notifications turned off','<p>KidChat will not send push notifications on this device. Tap the bell any time to turn them back on.</p>',btn('kc-n-close','Done',true));};
  refreshSW();
 }
 function refreshSW(){
@@ -1828,7 +1828,7 @@ function showState(recheck){
  var p=perm();D.before=p;D.state=p;
  if(p==='unsupported'){render('Notifications not available here','<p>This browser does not expose the Notification API for KidChat, so no prompt can appear here.</p>'+routeHTML(),btn('kc-n-open','Open KidChat in a browser tab',true)+btn('kc-n-close','Close'));return;}
  if(p==='denied'){render('Notifications are blocked for this site','<p>The browser already has <b>denied</b> saved for this site, so tapping Allow can never show a prompt \u2014 the browser answers instantly without asking. That is why nothing appeared.</p>'+routeHTML(),btn('kc-n-open','Open KidChat in a browser tab',true)+btn('kc-n-recheck','I changed it \u2014 Recheck',false)+btn('kc-n-close','Close'));return;}
- if(p==='granted'){render('Notifications already allowed','<p>No prompt is needed: permission is already <b>granted</b> for this site. Tap below to finish push setup and send a test notification.</p>',btn('kc-n-test','Finish setup + send test',true)+btn('kc-n-close','Close'));return;}
+ if(p==='granted'){render('Notifications already allowed','<p>No prompt is needed: permission is already <b>granted</b> for this site. Tap below to finish push setup and send a test notification.</p>',btn('kc-n-test','Finish setup + send test',true)+(pushOn()?btn('kc-n-off','Turn notifications off',false):'')+btn('kc-n-close','Close'));return;}
  render('Allow notifications','<p>Tap Allow and the browser/Android prompt should appear straight away. Choose <b>Allow</b> on that prompt.</p>',btn('kc-n-allow','Allow notifications',true)+btn('kc-n-close','Not now'));
 }
 function noPrompt(){
@@ -1854,7 +1854,7 @@ function finishSetup(){
  render('Allowed \u2014 finishing setup','<p>Permission is <b>granted</b>. Registering this device for push and sending a test\u2026</p>',btn('kc-n-close','Close'));
  try{if(window.kcSetPushEnabled)window.kcSetPushEnabled(true);}catch(e){}
  var regP;
- try{regP=(typeof window.registerPush==='function')?window.registerPush():(typeof registerPush==='function'?registerPush():null);}
+ try{regP=(typeof window.registerPush==='function')?window.registerPush(true):(typeof window.kcForceTokenRefresh==='function'?window.kcForceTokenRefresh('v115-granted'):null);}
  catch(e){regP=Promise.reject(e);}
  var timeout=new Promise(function(_,rej){setTimeout(function(){rej(new Error('push registration timed out after 15s'));},15000);});
  Promise.race([Promise.resolve(regP),timeout]).then(function(r){D.register='push registered'+(r?': '+r:'');return sendTest();})
@@ -1868,9 +1868,9 @@ function sendTest(){
 window.kcNotifHelp=function(){showState();};
 window.kcNotifPanelV115=showState;
 window.toggleNotifs=function(){
- if(perm()==='granted'&&pushOn()&&typeof origToggle==='function'){origToggle();return;}
+
  showState();
 };
-window.kcStarterNotif=function(){window.toggleNotifs();};
+window.kcStarterNotif=function(){window.toggleNotifs();}; /* Bell buttons were bound directly to the module-scoped original toggle,    so intercept them in capture phase (also covers re-rendered buttons). */ document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('#notif-toggle-btn,#starter-notif-btn'):null;if(!b)return;ev.preventDefault();ev.stopPropagation();window.toggleNotifs();},true);
 })();
 </script>
